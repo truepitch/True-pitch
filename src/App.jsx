@@ -47,8 +47,11 @@ function TruePitchLogo({ className = 'h-12' }) {
   return (
     <div className="flex items-center gap-3">
       <img
-        /Screenshot_20261221_002832_Google.jpg
+      src="/Screenshot_20261221_002832_Google.jpg"
+                                                    
 
+
+       
         alt="True Pitch Roof Inspection & Measurement"
         className={`${className} w-auto object-contain`}
         onError={(e) => { e.currentTarget.style.display = 'none'; }}
