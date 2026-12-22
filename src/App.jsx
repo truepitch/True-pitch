@@ -7,10 +7,20 @@ import {
 
 const h = React.createElement;
 
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY
-);
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+// createClient throws at import time on a missing or malformed URL, which would blank the whole app.
+function initSupabase() {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return null;
+  try {
+    return createClient(SUPABASE_URL, SUPABASE_KEY);
+  } catch (err) {
+    console.error('Supabase init failed:', err);
+    return null;
+  }
+}
+const supabase = initSupabase();
 
 const STAGES = ['Request Received', 'Confirmed & Scheduled', 'Tech On-Site', 'Report Ready'];
 
@@ -52,9 +62,11 @@ async function compressImage(file, maxWidth = 1280, quality = 0.75) {
 function TruePitchLogo({ className = 'h-12' }) {
   return h('div', { className: 'flex items-center gap-3' },
     h('img', {
-      src: '/Screenshot_20261221_002832_Google.jpg',
-      alt: 'True Pitch Roof Inspection & Measurement',
-      className: `${className} w-auto object-contain rounded`,
+      src: '/true-pitch-icon.png',
+      alt: '',
+      'aria-hidden': true,
+      className: `${className} w-auto object-contain`,
+      style: { maxHeight: '3.5rem', width: 'auto' },
       onError: (e) => { e.currentTarget.style.display = 'none'; }
     }),
     h('div', null,
@@ -65,6 +77,18 @@ function TruePitchLogo({ className = 'h-12' }) {
 }
 
 export default function App() {
+  if (!supabase) {
+    return h('div', { className: 'min-h-screen flex items-center justify-center bg-slate-50 p-6' },
+      h('div', { className: 'max-w-md text-center space-y-3' },
+        h(TruePitchLogo, { className: 'h-12' }),
+        h('p', { className: 'text-sm text-slate-600' }, 'Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY for this environment.')
+      )
+    );
+  }
+  return h(PortalApp);
+}
+
+function PortalApp() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [inspections, setInspections] = useState([]);
