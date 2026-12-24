@@ -158,18 +158,22 @@ function PortalApp() {
     ]);
   }
 
-  async function submitClientJob(e) {
+    async function submitClientJob(e) {
     e.preventDefault();
     const approved = stormCandidates.filter((s) => s.approved);
     const { error } = await supabase.from('inspections').insert([{
-      client_id: profile.id, company_name: profile.company_name || profile.full_name, ...intake, approved_storms: approved
+      client_id: profile?.id || session.user.id,
+      company_name: profile?.company_name || profile?.full_name || session.user.email,
+      ...intake,
+      approved_storms: approved
     }]);
     if (error) return alert(error.message);
     setIntake({ property_address: '', homeowner_name: '', homeowner_phone: '', stories: '1 Story', inspection_type: 'Storm / Hail Assessment', access_notes: '' });
     setStormCandidates([]);
     setView('dashboard');
-    loadData(profile.id);
+    loadData(session.user.id);
   }
+
 
   async function assignTech(jobId, techId) {
     const tech = techs.find((t) => t.id === techId);
