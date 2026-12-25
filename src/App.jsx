@@ -30,7 +30,8 @@ import {
 
 // Initialize Supabase Client
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://lgqavtjvzckzxpxslpyy.supabase.co';
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+
 const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 const ADMIN_EMAILS = ['truepitchdfw@gmail.com'];
