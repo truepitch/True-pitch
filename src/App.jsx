@@ -1,1125 +1,1263 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import {
-  Camera, Printer, LogOut, Plus, Navigation,
-  FileText, ArrowRight, ArrowLeft, CheckCircle2,
-  AlertTriangle, Shield, Trash2, UserCheck, Eye
+  Camera,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCheck,
+  FileText,
+  Home,
+  LogOut,
+  Plus,
+  Search,
+  ShieldCheck,
+  Trash2,
+  Upload,
+  User,
+  Users,
+  AlertTriangle,
+  MapPin,
+  Phone,
+  Calendar,
+  Eye,
+  X,
+  Check,
+  ArrowRight,
+  Info,
+  Image as ImageIcon
 } from 'lucide-react';
 
-const h = React.createElement;
+// Initialize Supabase Client
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://lgqavtjvzckzxpxslpyy.supabase.co';
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
+const ADMIN_EMAILS = ['truepitchdfw@gmail.com'];
 
-function initSupabase() {
-  if (!SUPABASE_URL || !SUPABASE_KEY) return null;
-  try {
-    return createClient(SUPABASE_URL, SUPABASE_KEY);
-  } catch (err) {
-    console.error('Supabase init failed:', err);
-    return null;
-  }
-}
-
-const supabase = initSupabase();
-
-if (typeof document !== 'undefined' && !document.getElementById('tp-dark-orange')) {
-  const s = document.createElement('style');
-  s.id = 'tp-dark-orange';
-  s.textContent = `
-    body, .bg-slate-50, .bg-slate-100 { background-color: #0B1120 !important; color: #F8FAFC !important; }
-    .bg-white { background-color: #1E293B !important; border-color: #334155 !important; color: #F8FAFC !important; }
-    .text-slate-900, .text-slate-800, .text-slate-700 { color: #F1F5F9 !important; }
-    .text-slate-600, .text-slate-500 { color: #94A3B8 !important; }
-    .bg-\\[\\#172B4D\\], .bg-blue-600 { background-color: #F97316 !important; color: #0B1120 !important; font-weight: 700 !important; }
-    .text-\\[\\#172B4D\\] { color: #F97316 !important; }
-    input, select, textarea { background-color: #0F172A !important; color: #FFFFFF !important; border-color: #475569 !important; }
-  `;
-  document.head.appendChild(s);
-}
-function TruePitchLogo() {
-  return h('div', { className: 'flex items-center gap-2.5' },
-    h('div', { className: 'w-8 h-8 rounded-lg bg-orange-500 text-slate-950 font-black flex items-center justify-center text-sm' }, 'TP'),
-    h('div', null,
-      h('div', { className: 'font-extrabold text-base tracking-wide text-white leading-none' }, 'TRUE PITCH'),
-      h('div', { className: 'text-[9px] tracking-widest text-orange-400 font-bold mt-0.5' }, 'ROOF INSPECTION')
-    )
-  );
-}
-
-const STAGES = ['Request Received', 'Confirmed & Scheduled', 'Tech On-Site', 'Report Ready'];
-
-const TECH_STEPS = [
+// Complete 12-Step Field Technician Inspection Workflow with Visual Reference Diagrams
+const INSPECTION_STEPS = [
   {
-    key: 'mailbox',
-    title: 'Step 1: Mailbox & Street Address',
-    compass: '',
-    desc: 'Capture curbside mailbox or porch/plaque house numbers to verify property identity.',
-    checklist: ['Curbside mailbox numbers', 'Porch / plaque house numbers'],
-    exampleLabel: 'Verify clear street numbers before starting inspection',
-    exampleImg: '/examples/mailbox.jpg',
-    alwaysRequired: true
+    id: 'mailbox',
+    title: '1. Mailbox / Address Verification',
+    category: 'Arrival & Front',
+    minPhotos: 1,
+    diagramType: 'mailbox',
+    instruction: 'Take a clear photo of the mailbox or house numbers clearly showing the street address before walking the property.',
+    checklist: ['Street numbers clearly legible', 'Good lighting, no glare']
   },
   {
-    key: 'front_gutters',
-    title: 'Step 2: Front Elevation, Gutters & Downspouts',
-    compass: 'Front',
-    desc: 'Inspect full front elevation, gutter aprons, downspout dents, and shingle granule buildup in troughs.',
-    checklist: ['Full front elevation overview', 'Gutter lip & downspout hail dings', 'Shingle granule buildup inside trough'],
-    exampleLabel: 'Moderate Damage Example: Hail dings on aluminum downspout & gutter lip',
-    exampleImg: '/examples/gutter-damage.jpg',
-    alwaysRequired: false
+    id: 'front_house',
+    title: '2. Front of House Overview',
+    category: 'Arrival & Front',
+    minPhotos: 1,
+    diagramType: 'front_house',
+    instruction: 'Stand across the street or at the curb and capture the entire front elevation of the house from ground to roof ridge.',
+    checklist: ['Full roofline visible', 'Front yard and driveway included']
   },
   {
-    key: 'right_windows',
-    title: 'Step 3: Right / North Elevation & Window Seals',
-    compass: 'North / Right',
-    desc: 'Inspect siding, window screens, vinyl glazing beads, and aluminum window wraps.',
-    checklist: ['Full right/north wall overview', 'Torn window screens / chipped glazing beads', 'Dented aluminum window wraps'],
-    exampleLabel: 'Moderate Damage Example: Chipped vinyl window bead & screen mesh tears',
-    exampleImg: '/examples/window-seal.jpg',
-    alwaysRequired: false
+    id: 'front_elevation',
+    title: '3. Front Elevation & Window Seals',
+    category: 'Ground Elevations',
+    minPhotos: 2,
+    diagramType: 'elevation_windows',
+    instruction: 'Walk the front wall. Photograph window screens, trim, siding, and seals for hail hits or cracks.',
+    checklist: ['Check window beading/seals', 'Check garage door & trim']
   },
   {
-    key: 'rear_ac',
-    title: 'Step 4: Rear / East Elevation & AC Condenser',
-    compass: 'East / Rear',
-    desc: 'Inspect rear wall, AC condenser cooling fins, utility meter boxes, and patio covers.',
-    checklist: ['Full rear/east wall overview', 'AC condenser cooling fins (include ruler/scale if bent)', 'Electric & gas meter box dents'],
-    exampleLabel: 'Moderate Damage Example: Hail-bent aluminum AC condenser cooling fins',
-    exampleImg: '/examples/ac-damage.jpg',
-    alwaysRequired: false
+    id: 'right_elevation',
+    title: '4. Right Elevation, Gutters & Downspouts',
+    category: 'Ground Elevations',
+    minPhotos: 2,
+    diagramType: 'gutters_downspouts',
+    instruction: 'Inspect the right side of the home. Photograph downspout dents, gutter aprons, siding, and window seals.',
+    checklist: ['Photograph downspout dents at eye level', 'Check fascia and window screens']
   },
   {
-    key: 'left_garage',
-    title: 'Step 5: Left / West Elevation, Garage & Fence',
-    compass: 'West / Left',
-    desc: 'Inspect left wall, metal garage door panels, soffit/fascia, and fence hail spatter marks.',
-    checklist: ['Full left/west wall overview', 'Metal garage door panel dents', 'Hail spatter marks on oxidized fence/siding'],
-    exampleLabel: 'Moderate Damage Example: Subtle hail dents on garage panel & spatter marks',
-    exampleImg: '/examples/garage-spatter.jpg',
-    alwaysRequired: false
+    id: 'rear_elevation',
+    title: '5. Rear Elevation & Patio/Fence',
+    category: 'Ground Elevations',
+    minPhotos: 2,
+    diagramType: 'rear_elevation',
+    instruction: 'Capture the full back elevation, rear windows, patio cover, and any damaged fencing or outdoor fixtures.',
+    checklist: ['Full rear roofline', 'Rear window screens & trim']
   },
   {
-    key: 'satellite_edges',
-    title: 'Step 6: Top-Down Satellite Roof & Perimeter Edges',
-    compass: 'Overhead',
-    desc: 'Capture aerial roof layout plus drip edge (eaves/rakes), starter course, and shingle layers.',
-    checklist: ['Top-down satellite roof screenshot', 'Drip edge on eaves & rakes', 'Shingle layer count (1 vs. 2 layers) & starter course'],
-    exampleLabel: 'Tap Satellite Roof View below, screenshot overhead roof, then upload',
-    exampleImg: '/examples/satellite-roof.jpg',
-    showSatellite: true,
-    alwaysRequired: true
+    id: 'left_elevation',
+    title: '6. Left Elevation & AC Condenser Unit',
+    category: 'Ground Elevations',
+    minPhotos: 2,
+    diagramType: 'ac_unit',
+    instruction: 'Inspect the left side wall and AC unit. Photograph any bent cooling fins on the AC condenser, plus gutters and siding.',
+    checklist: ['Close-up of AC unit fins', 'Left wall siding & downspouts']
   },
   {
-    key: 'slopes_ne',
-    title: 'Step 7: North & East Slopes (10x10 Test Squares)',
-    compass: 'North / East',
-    desc: 'Chalk 10x10 test squares; mark hail bruises (dot/slash) and wind-creased/lifted tabs (W).',
-    checklist: ['North slope 10x10 chalked test square', 'East slope 10x10 chalked test square', 'Close-up of bruised mat / creased tabs'],
-    exampleLabel: 'Moderate Damage Example: Hail bruise with displaced granules & wind crease',
-    exampleImg: '/examples/shingle-damage.jpg',
-    alwaysRequired: false
+    id: 'roof_overview',
+    title: '7. Roof Overview & Ridge Caps',
+    category: 'Roof Surface',
+    minPhotos: 2,
+    diagramType: 'roof_overview',
+    instruction: 'Safely access the roof. Take wide-angle shots showing the overall roof slopes, valleys, and ridge caps.',
+    checklist: ['Capture front & rear slopes', 'Show ridge cap condition']
   },
   {
-    key: 'slopes_sw',
-    title: 'Step 8: South & West Slopes (10x10 Test Squares)',
-    compass: 'South / West',
-    desc: 'Chalk 10x10 test squares on south/west slopes and check roof decking for soft/spongy spots.',
-    checklist: ['South slope 10x10 chalked test square', 'West slope 10x10 chalked test square', 'Granule loss, lifted tabs, or soft decking'],
-    exampleLabel: 'Moderate Damage Example: Fractured fiberglass mat & lifted shingle tabs',
-    exampleImg: '/examples/shingle-sw.jpg',
-    alwaysRequired: false
+    id: 'soft_metals',
+    title: '8. Roof Vents, Pipe Jacks & Soft Metals',
+    category: 'Roof Surface',
+    minPhotos: 2,
+    diagramType: 'soft_metals',
+    instruction: 'Photograph turtle vents, whirlybirds, chimney flashing, and plumbing pipe jacks to show hail spatter or dents.',
+    checklist: ['Angle camera to catch dent shadows', 'Include rubber pipe boots']
   },
   {
-    key: 'ridges_valleys',
-    title: 'Step 9: Ridges, Hips & Valleys',
-    compass: 'Ridge / Valley',
-    desc: 'Inspect hollow ridge/hip caps for hail fractures and open/closed valleys for dents or wear.',
-    checklist: ['Ridge cap & hip cap hail bruises', 'Open valley metal dents or punctures', 'Closed-cut valley shingle wear / debris'],
-    exampleLabel: 'Moderate Damage Example: Hail fractures on hollow ridge cap & valley metal',
-    exampleImg: '/examples/ridge-valley.jpg',
-    alwaysRequired: false
+    id: 'front_slope_test',
+    title: '9. Front Slope 10x10 Test Square',
+    category: 'Test Squares',
+    minPhotos: 2,
+    diagramType: 'test_square',
+    instruction: 'Chalk a 10x10 ft square on the front slope. Circle hail hits and take one wide shot of the whole square plus one close-up.',
+    checklist: ['10x10 chalk border visible', 'Clear count of circled hits']
   },
   {
-    key: 'cricket_flashing',
-    title: 'Step 10: Chimney Cricket, Step & Kick-Out Flashing',
-    compass: 'Flashing',
-    desc: 'Inspect chimney saddle/cricket, counter-flashing mortar/seals, wall step flashing & kick-out flashing.',
-    checklist: ['Chimney cricket / saddle & crown seals', 'Step flashing & counter-flashing reglet', 'Kick-out flashing at gutter termination'],
-    exampleLabel: 'Moderate Damage Example: Chimney cricket seal separation & lifted step flashing',
-    exampleImg: '/examples/cricket-flashing.jpg',
-    alwaysRequired: false
+    id: 'rear_slope_test',
+    title: '10. Rear Slope 10x10 Test Square',
+    category: 'Test Squares',
+    minPhotos: 2,
+    diagramType: 'test_square',
+    instruction: 'Chalk a 10x10 ft square on the rear slope. Circle hail hits and capture both a full-square photo and close-up.',
+    checklist: ['10x10 chalk border visible', 'Mark wind-creased shingles if present']
   },
   {
-    key: 'skylights',
-    title: 'Step 11: Skylights & Perimeter Seals',
-    compass: 'Skylights',
-    desc: 'Inspect skylight rubber gaskets, aluminum frame dents, step flashing kits, and dome/glass.',
-    checklist: ['Perimeter rubber seal / gasket condition', 'Aluminum frame hail dents', 'Dome/glass cracks or moisture signs'],
-    exampleLabel: 'Moderate Damage Example: Cracked skylight rubber gasket & dented frame',
-    exampleImg: '/examples/skylight-seal.jpg',
-    alwaysRequired: false
+    id: 'pitch_gauge',
+    title: '11. Roof Pitch Gauge / 24-Inch Bar',
+    category: 'Measurements',
+    minPhotos: 1,
+    diagramType: 'pitch_bar',
+    instruction: 'Place your pitch finder or 24-inch level bar flat on the main roof slope and photograph the pitch reading clearly.',
+    checklist: ['Bar resting flat on shingle surface', 'Bubble/degree reading clearly visible']
   },
   {
-    key: 'penetrations_vents',
-    title: 'Step 12: Pipe Boots, Ridge/Box Vents & Exhaust Caps',
-    compass: 'Penetrations',
-    desc: 'Inspect and count plumbing pipe boots, box/turbine vents, ridge vents, B-vents & satellite dishes.',
-    checklist: ['Plumbing pipe boots (note 1.5", 2", 3", 4" sizes)', 'Box/turtle vents, turbines & ridge vent baffles', 'Furnace B-vents, storm collars & satellite mounts'],
-    exampleLabel: 'Moderate Damage Example: Split neoprene pipe boot collar & dented box vent',
-    exampleImg: '/examples/pipe-boot-vent.jpg',
-    alwaysRequired: false
+    id: 'drip_edge_wrapup',
+    title: '12. Drip Edge, Ice & Water & Final Notes',
+    category: 'Measurements',
+    minPhotos: 1,
+    diagramType: 'drip_edge',
+    instruction: 'Lift a shingle tab at the eave to verify drip edge, starter strip, and decking layers, then complete final inspection notes.',
+    checklist: ['Show drip edge metal profile', 'Verify shingle layer count']
   }
 ];
 
-const STRIKE_PRESETS = [
-  'None (Retail / Maintenance)',
-  '0.75" (Penny)',
-  '1.00" (Quarter)',
-  '1.25" (Half Dollar)',
-  '1.50" (Ping Pong)',
-  '1.75" (Golf Ball)',
-  '2.00" (Hen Egg)'
-];
- export default function App() {
+// Built-in SVG Visual Reference Diagrams for Field Technicians
+function StepGuideDiagram({ type }) {
+  switch (type) {
+    case 'mailbox':
+      return (
+        <svg viewBox="0 0 320 140" className="w-full h-36 bg-slate-900 rounded-lg border border-slate-700">
+          <rect width="320" height="140" fill="#0f172a" />
+          <line x1="20" y1="125" x2="300" y2="125" stroke="#475569" strokeWidth="3" />
+          <rect x="148" y="65" width="14" height="60" fill="#78350f" />
+          <path d="M125 45 Q125 25 155 25 L195 25 Q210 25 210 45 L210 68 L125 68 Z" fill="#334155" stroke="#38bdf8" strokeWidth="2" />
+          <rect x="135" y="38" width="55" height="20" rx="3" fill="#0284c7" />
+          <text x="162" y="52" textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="bold">1234</text>
+          <rect x="20" y="15" width="95" height="36" rx="4" fill="#1e293b" stroke="#38bdf8" strokeWidth="1" />
+          <text x="67" y="30" textAnchor="middle" fill="#38bdf8" fontSize="9" fontWeight="bold">FRAME GUIDE</text>
+          <text x="67" y="43" textAnchor="middle" fill="#e2e8f0" fontSize="8">Numbers in focus</text>
+        </svg>
+      );
+    case 'front_house':
+      return (
+        <svg viewBox="0 0 320 140" className="w-full h-36 bg-slate-900 rounded-lg border border-slate-700">
+          <rect width="320" height="140" fill="#0f172a" />
+          <line x1="15" y1="122" x2="305" y2="122" stroke="#22c55e" strokeWidth="2" />
+          <polygon points="75,65 160,22 245,65" fill="#1e293b" stroke="#f59e0b" strokeWidth="2.5" />
+          <rect x="90" y="65" width="140" height="57" fill="#334155" stroke="#94a3b8" strokeWidth="1.5" />
+          <rect x="145" y="85" width="24" height="37" fill="#0f172a" stroke="#94a3b8" />
+          <rect x="105" y="80" width="24" height="22" fill="#0284c7" opacity="0.6" />
+          <rect x="188" y="80" width="28" height="42" fill="#475569" stroke="#94a3b8" />
+          <path d="M55 20 L40 20 L40 120 L55 120" fill="none" stroke="#38bdf8" strokeWidth="1.5" strokeDasharray="3,3" />
+          <path d="M265 20 L280 20 L280 120 L265 120" fill="none" stroke="#38bdf8" strokeWidth="1.5" strokeDasharray="3,3" />
+          <text x="160" y="14" textAnchor="middle" fill="#f59e0b" fontSize="9" fontWeight="bold">CAPTURE FULL RIDGE TO GROUND</text>
+        </svg>
+      );
+    case 'elevation_windows':
+    case 'rear_elevation':
+      return (
+        <svg viewBox="0 0 320 140" className="w-full h-36 bg-slate-900 rounded-lg border border-slate-700">
+          <rect width="320" height="140" fill="#0f172a" />
+          <rect x="40" y="25" width="90" height="90" rx="4" fill="#1e293b" stroke="#38bdf8" strokeWidth="2" />
+          <rect x="50" y="35" width="70" height="70" fill="#0284c7" opacity="0.35" stroke="#bae6fd" strokeWidth="1.5" />
+          <line x1="85" y1="35" x2="85" y2="105" stroke="#bae6fd" strokeWidth="1.5" />
+          <line x1="50" y1="70" x2="120" y2="70" stroke="#bae6fd" strokeWidth="1.5" />
+          <circle cx="120" cy="42" r="10" fill="none" stroke="#ef4444" strokeWidth="2" />
+          <line x1="130" y1="42" x2="165" y2="42" stroke="#ef4444" strokeWidth="1.5" />
+          <text x="170" y="40" fill="#fca5a5" fontSize="9" fontWeight="bold">CHECK WINDOW SEALS</text>
+          <text x="170" y="52" fill="#cbd5e1" fontSize="8">&amp; screen mesh tears</text>
+          <text x="170" y="78" fill="#38bdf8" fontSize="9" fontWeight="bold">CHECK SIDING &amp; TRIM</text>
+          <text x="170" y="90" fill="#cbd5e1" fontSize="8">Cracks or paint chips</text>
+        </svg>
+      );
+    case 'gutters_downspouts':
+      return (
+        <svg viewBox="0 0 320 140" className="w-full h-36 bg-slate-900 rounded-lg border border-slate-700">
+          <rect width="320" height="140" fill="#0f172a" />
+          <rect x="30" y="22" width="160" height="14" fill="#64748b" stroke="#e2e8f0" strokeWidth="1.5" />
+          <rect x="155" y="36" width="22" height="90" fill="#475569" stroke="#e2e8f0" strokeWidth="1.5" />
+          <circle cx="166" cy="65" r="7" fill="#ef4444" opacity="0.4" stroke="#ef4444" strokeWidth="2" />
+          <circle cx="163" cy="92" r="6" fill="#ef4444" opacity="0.4" stroke="#ef4444" strokeWidth="2" />
+          <line x1="175" y1="65" x2="205" y2="55" stroke="#ef4444" strokeWidth="1.5" />
+          <text x="208" y="55" fill="#fca5a5" fontSize="9" fontWeight="bold">DOWNSPOUT DENTS</text>
+          <text x="208" y="68" fill="#cbd5e1" fontSize="8">Shoot at 45° angle</text>
+          <text x="208" y="80" fill="#cbd5e1" fontSize="8">to show dent depth</text>
+        </svg>
+      );
+    case 'ac_unit':
+      return (
+        <svg viewBox="0 0 320 140" className="w-full h-36 bg-slate-900 rounded-lg border border-slate-700">
+          <rect width="320" height="140" fill="#0f172a" />
+          <rect x="45" y="30" width="95" height="85" rx="4" fill="#334155" stroke="#94a3b8" strokeWidth="2" />
+          <line x1="55" y1="45" x2="130" y2="45" stroke="#64748b" strokeWidth="2" />
+          <line x1="55" y1="55" x2="130" y2="55" stroke="#64748b" strokeWidth="2" />
+          <line x1="55" y1="65" x2="130" y2="65" stroke="#64748b" strokeWidth="2" />
+          <line x1="55" y1="75" x2="130" y2="75" stroke="#64748b" strokeWidth="2" />
+          <line x1="55" y1="85" x2="130" y2="85" stroke="#64748b" strokeWidth="2" />
+          <line x1="55" y1="95" x2="130" y2="95" stroke="#64748b" strokeWidth="2" />
+          <circle cx="95" cy="70" r="16" fill="none" stroke="#f59e0b" strokeWidth="2" />
+          <text x="160" y="55" fill="#fbbf24" fontSize="10" fontWeight="bold">AC CONDENSER FINS</text>
+          <text x="160" y="72" fill="#e2e8f0" fontSize="8.5">Close-up of crushed or</text>
+          <text x="160" y="84" fill="#e2e8f0" fontSize="8.5">hail-impacted aluminum fins</text>
+        </svg>
+      );
+    case 'roof_overview':
+    case 'soft_metals':
+      return (
+        <svg viewBox="0 0 320 140" className="w-full h-36 bg-slate-900 rounded-lg border border-slate-700">
+          <rect width="320" height="140" fill="#0f172a" />
+          <polygon points="30,115 95,30 225,30 290,115" fill="#1e293b" stroke="#64748b" strokeWidth="2" />
+          <rect x="110" y="55" width="32" height="24" rx="2" fill="#475569" stroke="#f59e0b" strokeWidth="2" />
+          <ellipse cx="195" cy="72" rx="14" ry="8" fill="#475569" stroke="#38bdf8" strokeWidth="2" />
+          <rect x="191" y="52" width="8" height="20" fill="#94a3b8" />
+          <text x="126" y="48" textAnchor="middle" fill="#fbbf24" fontSize="8" fontWeight="bold">BOX VENT</text>
+          <text x="195" y="45" textAnchor="middle" fill="#38bdf8" fontSize="8" fontWeight="bold">PIPE JACK</text>
+          <text x="160" y="130" textAnchor="middle" fill="#cbd5e1" fontSize="8.5">Capture hail dents on soft metal vents &amp; ridge</text>
+        </svg>
+      );
+    case 'test_square':
+      return (
+        <svg viewBox="0 0 320 140" className="w-full h-36 bg-slate-900 rounded-lg border border-slate-700">
+          <rect width="320" height="140" fill="#0f172a" />
+          <rect x="45" y="20" width="95" height="95" fill="#1e293b" stroke="#38bdf8" strokeWidth="2.5" strokeDasharray="6,4" />
+          <circle cx="68" cy="42" r="5" fill="none" stroke="#facc15" strokeWidth="2" />
+          <circle cx="110" cy="48" r="5" fill="none" stroke="#facc15" strokeWidth="2" />
+          <circle cx="85" cy="68" r="5" fill="none" stroke="#facc15" strokeWidth="2" />
+          <circle cx="118" cy="88" r="5" fill="none" stroke="#facc15" strokeWidth="2" />
+          <circle cx="65" cy="95" r="5" fill="none" stroke="#facc15" strokeWidth="2" />
+          <text x="92" y="130" textAnchor="middle" fill="#38bdf8" fontSize="9" fontWeight="bold">10 FT x 10 FT CHALK SQUARE</text>
+          <text x="160" y="48" fill="#facc15" fontSize="9.5" fontWeight="bold">CIRCLE HAIL HITS</text>
+          <text x="160" y="65" fill="#e2e8f0" fontSize="8.5">1. Wide photo of whole box</text>
+          <text x="160" y="80" fill="#e2e8f0" fontSize="8.5">2. Close-up of bruised granules</text>
+        </svg>
+      );
+    case 'pitch_bar':
+      return (
+        <svg viewBox="0 0 320 140" className="w-full h-36 bg-slate-900 rounded-lg border border-slate-700">
+          <rect width="320" height="140" fill="#0f172a" />
+          <line x1="30" y1="115" x2="210" y2="35" stroke="#94a3b8" strokeWidth="4" />
+          <rect x="75" y="68" width="95" height="12" transform="rotate(-24 75 68)" fill="#f59e0b" stroke="#ffffff" strokeWidth="1" />
+          <circle cx="122" cy="54" r="14" fill="#1e293b" stroke="#38bdf8" strokeWidth="2" />
+          <text x="122" y="58" textAnchor="middle" fill="#38bdf8" fontSize="9" fontWeight="bold">7/12</text>
+          <text x="235" y="60" textAnchor="middle" fill="#fbbf24" fontSize="9.5" fontWeight="bold">24-INCH PITCH BAR</text>
+          <text x="235" y="76" textAnchor="middle" fill="#e2e8f0" fontSize="8.5">Lay flat on slope &amp;</text>
+          <text x="235" y="89" textAnchor="middle" fill="#e2e8f0" fontSize="8.5">show pitch gauge clearly</text>
+        </svg>
+      );
+    case 'drip_edge':
+    default:
+      return (
+        <svg viewBox="0 0 320 140" className="w-full h-36 bg-slate-900 rounded-lg border border-slate-700">
+          <rect width="320" height="140" fill="#0f172a" />
+          <line x1="40" y1="85" x2="170" y2="55" stroke="#64748b" strokeWidth="6" />
+          <path d="M170 55 L182 55 L182 85" fill="none" stroke="#38bdf8" strokeWidth="3" />
+          <path d="M135 62 Q155 35 180 42" fill="none" stroke="#f59e0b" strokeWidth="3" />
+          <text x="215" y="45" fill="#fbbf24" fontSize="9" fontWeight="bold">LIFT EAVE SHINGLE</text>
+          <text x="215" y="62" fill="#38bdf8" fontSize="9" fontWeight="bold">SHOW DRIP EDGE</text>
+          <text x="215" y="78" fill="#cbd5e1" fontSize="8">&amp; starter strip presence</text>
+        </svg>
+      );
+  }
+}
+
+export default function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
-  const [authMode, setAuthMode] = useState('signin');
+  const [loading, setLoading] = useState(true);
+  const [authMode, setAuthMode] = useState('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
-  const [companyName, setCompanyName] = useState('');
-  const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
 
-  const [jobs, setJobs] = useState([]);
-  const [teamUsers, setTeamUsers] = useState([]);
-  const [showNewJob, setShowNewJob] = useState(false);
-  const [newAddress, setNewAddress] = useState('');
-  const [newHomeowner, setNewHomeowner] = useState('');
-  const [newNotes, setNewNotes] = useState('');
-  const [submittingJob, setSubmittingJob] = useState(false);
+  // Active Navigation View: 'inspector' | 'client' | 'admin'
+  const [activeView, setActiveView] = useState('inspector');
 
-  const [activeJob, setActiveJob] = useState(null);
-  const [viewMode, setViewMode] = useState('queue');
-  const [currentStep, setCurrentStep] = useState(0);
-  const [stepStatuses, setStepStatuses] = useState({});
+  // Jobs / Inspections State
+  const [inspections, setInspections] = useState([]);
+  const [selectedJob, setSelectedJob] = useState(null);
   const [jobPhotos, setJobPhotos] = useState([]);
-  const [pendingFiles, setPendingFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
 
-  const [sqFt, setSqFt] = useState('');
-  const [pitch, setPitch] = useState('');
-  const [waste, setWaste] = useState('');
-  const [ridgeLf, setRidgeLf] = useState('');
-  const [hipLf, setHipLf] = useState('');
-  const [valleyLf, setValleyLf] = useState('');
-  const [eaveLf, setEaveLf] = useState('');
-  const [rakeLf, setRakeLf] = useState('');
-  const [stepFlashingLf, setStepFlashingLf] = useState('');
-  const [pipeBootsCount, setPipeBootsCount] = useState('');
-  const [ventsCount, setVentsCount] = useState('');
-  const [skylightsCount, setSkylightsCount] = useState('');
-  const [chimneyFlashingCount, setChimneyFlashingCount] = useState('');
-  const [shingleLayers, setShingleLayers] = useState('1');
-  const [strikePreset, setStrikePreset] = useState('');
-  const [customStrike, setCustomStrike] = useState('');
+  // Step-by-Step Inspection Wizard State
+  const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [inspectorNotes, setInspectorNotes] = useState('');
-  const [savingReport, setSavingReport] = useState(false);
+  const [savingNotes, setSavingNotes] = useState(false);
 
-  const clearAllSessionData = () => {
-    setProfile(null);
-    setJobs([]);
-    setTeamUsers([]);
-    resetActiveJobState();
-  };
+  // Client Request Form State
+  const [clientForm, setClientForm] = useState({
+    homeowner_name: '',
+    property_address: '',
+    phone: '',
+    insurance_carrier: '',
+    claim_number: '',
+    notes: ''
+  });
+  const [submittingRequest, setSubmittingRequest] = useState(false);
+  const [requestSuccess, setRequestSuccess] = useState(false);
 
-  const resetActiveJobState = () => {
-    setActiveJob(null);
-    setViewMode('queue');
-    setCurrentStep(0);
-    setStepStatuses({});
-    setJobPhotos([]);
-    setPendingFiles([]);
-    setSqFt('');
-    setPitch('');
-    setWaste('');
-    setRidgeLf('');
-    setHipLf('');
-    setValleyLf('');
-    setEaveLf('');
-    setRakeLf('');
-    setStepFlashingLf('');
-    setPipeBootsCount('');
-    setVentsCount('');
-    setSkylightsCount('');
-    setChimneyFlashingCount('');
-    setShingleLayers('1');
-    setStrikePreset('');
-    setCustomStrike('');
-    setInspectorNotes('');
-  };
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => {
-      const s = data?.session || null;
-      setSession(s);
-      if (s?.user) {
-        loadUserAndJobs(s.user.id);
-      }
-    });
-
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s);
-      if (s?.user) {
-        loadUserAndJobs(s.user.id);
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      if (session) {
+        loadUserProfile(session.user);
       } else {
-        clearAllSessionData();
+        setLoading(false);
       }
     });
 
-    return () => listener?.subscription?.unsubscribe();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      if (session) {
+        loadUserProfile(session.user);
+      } else {
+        setProfile(null);
+        setLoading(false);
+      }
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
-  async function loadUserAndJobs(userId) {
-    if (!supabase || !userId) return;
-    const { data: prof } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .single();
+  async function loadUserProfile(user) {
+    try {
+      const isHardcodedAdmin = ADMIN_EMAILS.includes((user.email || '').toLowerCase());
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', user.id)
+        .maybeSingle();
 
-    setProfile(prof || { id: userId, role: 'client', full_name: email });
-
-    if (prof?.role === 'revoked') {
-      setJobs([]);
-      setTeamUsers([]);
-      return;
+      if (data) {
+        const effectiveRole = isHardcodedAdmin ? 'admin' : (data.role || 'inspector');
+        setProfile({ ...data, role: effectiveRole });
+        setActiveView(effectiveRole === 'client' ? 'client' : 'inspector');
+      } else {
+        const fallbackRole = isHardcodedAdmin ? 'admin' : 'inspector';
+        const newProfile = {
+          id: user.id,
+          email: user.email,
+          full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
+          role: fallbackRole
+        };
+        await supabase.from('profiles').upsert(newProfile);
+        setProfile(newProfile);
+        setActiveView(fallbackRole === 'client' ? 'client' : 'inspector');
+      }
+      await fetchInspections();
+    } catch (err) {
+      console.error('Profile load error:', err);
+    } finally {
+      setLoading(false);
     }
+  }
 
-    let query = supabase
+  async function fetchInspections() {
+    const { data, error } = await supabase
       .from('inspections')
       .select('*')
       .order('created_at', { ascending: false });
 
-    if (prof?.role === 'client') {
-      query = query.eq('client_id', userId);
+    if (!error && data) {
+      setInspections(data);
     }
+  }
 
-    const { data: jobList } = await query;
-    setJobs(jobList || []);
+  async function openJobWorkflow(job) {
+    setSelectedJob(job);
+    setInspectorNotes(job.inspector_notes || '');
+    setCurrentStepIndex(0);
+    await fetchJobPhotos(job.id);
+  }
 
-    if (prof?.role === 'admin') {
-      const { data: usersList } = await supabase
-        .from('profiles')
-        .select('*')
-        .order('full_name', { ascending: true });
-      setTeamUsers(usersList || []);
+  async function fetchJobPhotos(inspectionId) {
+    const { data, error } = await supabase
+      .from('inspection_photos')
+      .select('*')
+      .eq('inspection_id', inspectionId)
+      .order('created_at', { ascending: true });
+
+    if (!error && data) {
+      setJobPhotos(data);
     } else {
-      setTeamUsers([]);
+      setJobPhotos([]);
     }
   }
 
   async function handleAuth(e) {
     e.preventDefault();
-    if (!supabase) return;
-    setAuthLoading(true);
     setAuthError('');
+    setLoading(true);
     try {
-      if (authMode === 'signup') {
-        const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
-          password
-        });
+      if (authMode === 'login') {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        if (data?.user) {
-          await supabase.from('profiles').upsert({
-            id: data.user.id,
-            email: email.trim(),
-            full_name: fullName.trim() || email.trim(),
-            company_name: companyName.trim(),
-            role: 'client'
-          });
-        }
       } else {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password
+        const { error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: { data: { full_name: fullName } }
         });
         if (error) throw error;
       }
     } catch (err) {
-      setAuthError(err.message || 'Authentication failed.');
-    } finally {
-      setAuthLoading(false);
+      setAuthError(err.message || 'Authentication failed');
+      setLoading(false);
     }
   }
 
-  async function handleSignOut() {
-    clearAllSessionData();
-    if (supabase) await supabase.auth.signOut();
-  }
-
-  async function handleUpdateUserRole(targetUserId, newRole) {
-    if (!supabase || profile?.role !== 'admin') return;
-    await supabase.from('profiles').update({ role: newRole }).eq('id', targetUserId);
-    loadUserAndJobs(session.user.id);
-  }
-
-  async function handleCreateJob(e) {
+  async function handleClientSubmit(e) {
     e.preventDefault();
-    if (!supabase || !newAddress.trim()) return;
-    setSubmittingJob(true);
+    if (!clientForm.property_address.trim()) return;
+    setSubmittingRequest(true);
+    setRequestSuccess(false);
+
     try {
-      const { error } = await supabase.from('inspections').insert({
-        client_id: session.user.id,
-        property_address: newAddress.trim(),
-        homeowner_name: newHomeowner.trim(),
-        notes: newNotes.trim(),
-        stage: 'Request Received'
-      });
+      const payload = {
+        homeowner_name: clientForm.homeowner_name || 'Homeowner',
+        property_address: clientForm.property_address,
+        address: clientForm.property_address,
+        phone: clientForm.phone,
+        insurance_carrier: clientForm.insurance_carrier,
+        claim_number: clientForm.claim_number,
+        notes: clientForm.notes,
+        status: 'pending',
+        created_by: session?.user?.id || null
+      };
+
+      const { error } = await supabase.from('inspections').insert([payload]);
       if (error) throw error;
-      setNewAddress('');
-      setNewHomeowner('');
-      setNewNotes('');
-      setShowNewJob(false);
-      await loadUserAndJobs(session.user.id);
+
+      setClientForm({
+        homeowner_name: '',
+        property_address: '',
+        phone: '',
+        insurance_carrier: '',
+        claim_number: '',
+        notes: ''
+      });
+      setRequestSuccess(true);
+      await fetchInspections();
     } catch (err) {
-      alert('Could not create request: ' + err.message);
+      alert('Error saving request: ' + err.message);
     } finally {
-      setSubmittingJob(false);
+      setSubmittingRequest(false);
     }
   }
 
-  async function openJob(job, targetMode = 'inspect') {
-    resetActiveJobState();
-    if (!supabase || !job?.id) return;
+  async function handleStepPhotoUpload(e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length || !selectedJob) return;
 
-    const { data: freshJob } = await supabase
-      .from('inspections')
-      .select('*')
-      .eq('id', job.id)
-      .single();
-
-    const currentJob = freshJob || job;
-    setActiveJob(currentJob);
-    setViewMode(targetMode);
-
-    if (currentJob.measurements && typeof currentJob.measurements === 'object') {
-      const m = currentJob.measurements;
-      setSqFt(m.sqFt || '');
-      setPitch(m.pitch || '');
-      setWaste(m.waste || '');
-      setRidgeLf(m.ridgeLf || '');
-      setHipLf(m.hipLf || '');
-      setValleyLf(m.valleyLf || '');
-      setEaveLf(m.eaveLf || '');
-      setRakeLf(m.rakeLf || '');
-      setStepFlashingLf(m.stepFlashingLf || '');
-      setPipeBootsCount(m.pipeBootsCount || '');
-      setVentsCount(m.ventsCount || '');
-      setSkylightsCount(m.skylightsCount || '');
-      setChimneyFlashingCount(m.chimneyFlashingCount || '');
-      setShingleLayers(m.shingleLayers || '1');
-      setStrikePreset(m.strikePreset || '');
-      setCustomStrike(m.customStrike || '');
-      setInspectorNotes(m.inspectorNotes || '');
-      if (m.stepStatuses) setStepStatuses(m.stepStatuses);
-    }
-
-    const { data: photos } = await supabase
-      .from('inspection_photos')
-      .select('*')
-      .eq('inspection_id', currentJob.id)
-      .order('created_at', { ascending: true });
-
-    setJobPhotos(photos || []);
-  }
-   async function handleSaveStepAndNext(statusLabel = 'Damage Documented') {
-    if (!supabase || !activeJob?.id) return;
-    const step = TECH_STEPS[currentStep];
+    const currentStep = INSPECTION_STEPS[currentStepIndex];
     setUploading(true);
+
     try {
-      for (let i = 0; i < pendingFiles.length; i++) {
-        const file = pendingFiles[i];
+      for (const file of files) {
         const ext = file.name.split('.').pop() || 'jpg';
-        const filePath = `${activeJob.id}/${step.key}_${Date.now()}_${i}.${ext}`;
-        const { error: upErr } = await supabase.storage
-          .from('inspection-photos')
-          .upload(filePath, file, { upsert: true });
-        if (upErr) throw upErr;
+        const fileName = `${selectedJob.id}/${currentStep.id}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
 
-        const { data: pubData } = supabase.storage
+        const { error: uploadError } = await supabase.storage
           .from('inspection-photos')
-          .getPublicUrl(filePath);
+          .upload(fileName, file);
 
-        const { error: dbErr } = await supabase.from('inspection_photos').insert({
-          inspection_id: activeJob.id,
-          step_key: step.key,
-          step_title: step.title,
-          photo_url: pubData.publicUrl
-        });
-        if (dbErr) throw dbErr;
+        let publicUrl = '';
+        if (!uploadError) {
+          const { data: urlData } = supabase.storage
+            .from('inspection-photos')
+            .getPublicUrl(fileName);
+          publicUrl = urlData?.publicUrl || '';
+        } else {
+          // Fallback local preview URL if bucket permissions are restricted
+          publicUrl = URL.createObjectURL(file);
+        }
+
+        const { error: dbError } = await supabase.from('inspection_photos').insert([
+          {
+            inspection_id: selectedJob.id,
+            step_id: currentStep.id,
+            category: currentStep.title,
+            photo_url: publicUrl,
+            uploaded_by: session?.user?.id || null
+          }
+        ]);
+
+        if (dbError) {
+          console.error('Photo DB record error:', dbError);
+        }
       }
 
-      const updatedStatuses = { ...stepStatuses, [step.key]: statusLabel };
-      setStepStatuses(updatedStatuses);
-      setPendingFiles([]);
+      await fetchJobPhotos(selectedJob.id);
 
-      const { data: refreshedPhotos } = await supabase
-        .from('inspection_photos')
-        .select('*')
-        .eq('inspection_id', activeJob.id)
-        .order('created_at', { ascending: true });
-      setJobPhotos(refreshedPhotos || []);
-
-      await supabase
-        .from('inspections')
-        .update({
-          stage: 'Tech On-Site',
-          measurements: {
-            ...(activeJob.measurements || {}),
-            stepStatuses: updatedStatuses,
-            inspectedBy: profile?.full_name || session?.user?.email || 'Field Tech'
-          }
-        })
-        .eq('id', activeJob.id);
-
-      if (currentStep < TECH_STEPS.length - 1) {
-        setCurrentStep(currentStep + 1);
-      } else {
-        setViewMode('measure');
+      // Update job status to in_progress if still pending
+      if (selectedJob.status === 'pending') {
+        await supabase
+          .from('inspections')
+          .update({ status: 'in_progress' })
+          .eq('id', selectedJob.id);
+        setSelectedJob({ ...selectedJob, status: 'in_progress' });
+        await fetchInspections();
       }
     } catch (err) {
       alert('Photo upload error: ' + err.message);
     } finally {
       setUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   }
 
-  async function handleSkipStepNoDamage() {
-    const step = TECH_STEPS[currentStep];
-    const updatedStatuses = { ...stepStatuses, [step.key]: 'No Damage / N/A' };
-    setStepStatuses(updatedStatuses);
-    setPendingFiles([]);
-
-    if (supabase && activeJob?.id) {
-      await supabase
-        .from('inspections')
-        .update({
-          stage: 'Tech On-Site',
-          measurements: {
-            ...(activeJob.measurements || {}),
-            stepStatuses: updatedStatuses,
-            inspectedBy: profile?.full_name || session?.user?.email || 'Field Tech'
-          }
-        })
-        .eq('id', activeJob.id);
-    }
-
-    if (currentStep < TECH_STEPS.length - 1) {
-      setCurrentStep(currentStep + 1);
-    } else {
-      setViewMode('measure');
+  async function handleDeletePhoto(photoId) {
+    await supabase.from('inspection_photos').delete().eq('id', photoId);
+    if (selectedJob) {
+      await fetchJobPhotos(selectedJob.id);
     }
   }
 
-  function calcPitchMultiplier(pVal) {
-    const p = parseFloat(pVal);
-    if (isNaN(p) || p < 0) return 1;
-    return Math.sqrt(1 + Math.pow(p / 12, 2));
-  }
-
-  const parsedSqFt = parseFloat(sqFt) || 0;
-  const parsedWaste = parseFloat(waste) || 0;
-  const pitchMult = calcPitchMultiplier(pitch);
-  const trueRoofSqFt = Math.round(parsedSqFt * pitchMult);
-  const totalWithWasteSqFt = Math.round(trueRoofSqFt * (1 + parsedWaste / 100));
-  const totalSquares = (totalWithWasteSqFt / 100).toFixed(2);
-
-  async function handleFinalizeReport(e) {
-    e.preventDefault();
-    if (!supabase || !activeJob?.id) return;
-    setSavingReport(true);
+  async function handleSaveNotesAndComplete(markComplete = false) {
+    if (!selectedJob) return;
+    setSavingNotes(true);
     try {
-      const payload = {
-        sqFt,
-        pitch,
-        waste,
-        trueRoofSqFt,
-        totalWithWasteSqFt,
-        totalSquares,
-        ridgeLf,
-        hipLf,
-        valleyLf,
-        eaveLf,
-        rakeLf,
-        stepFlashingLf,
-        pipeBootsCount,
-        ventsCount,
-        skylightsCount,
-        chimneyFlashingCount,
-        shingleLayers,
-        strikePreset,
-        customStrike,
-        inspectorNotes,
-        stepStatuses,
-        inspectedBy: profile?.full_name || session?.user?.email || 'Field Tech',
-        completedAt: new Date().toISOString()
+      const updates = {
+        inspector_notes: inspectorNotes,
+        ...(markComplete ? { status: 'completed' } : {})
       };
 
       const { error } = await supabase
         .from('inspections')
-        .update({
-          stage: 'Report Ready',
-          measurements: payload
-        })
-        .eq('id', activeJob.id);
+        .update(updates)
+        .eq('id', selectedJob.id);
 
       if (error) throw error;
-      await loadUserAndJobs(session.user.id);
-      setActiveJob({ ...activeJob, stage: 'Report Ready', measurements: payload });
-      setViewMode('report');
+
+      setSelectedJob({ ...selectedJob, ...updates });
+      await fetchInspections();
+
+      if (markComplete) {
+        alert('Inspection marked as Completed!');
+        setSelectedJob(null);
+      }
     } catch (err) {
-      alert('Could not save report: ' + err.message);
+      alert('Could not save notes: ' + err.message);
     } finally {
-      setSavingReport(false);
+      setSavingNotes(false);
     }
   }
 
-  const isStaff = profile?.role === 'admin' || profile?.role === 'inspector';
-  const isAdmin = profile?.role === 'admin';
+  async function handleDeleteJob(jobId, e) {
+    if (e) e.stopPropagation();
+    if (!window.confirm('Delete this inspection job permanently?')) return;
 
-  if (!supabase) {
-    return h('div', { className: 'min-h-screen flex items-center justify-center p-6 text-center' },
-      h('div', { className: 'bg-white p-6 rounded-xl border max-w-md' },
-        h('h2', { className: 'text-xl font-bold text-orange-400 mb-2' }, 'Configuration Missing'),
-        h('p', { className: 'text-sm text-slate-300' }, 'Check VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in Vercel.')
-      )
+    const { error } = await supabase.from('inspections').delete().eq('id', jobId);
+    if (!error) {
+      if (selectedJob?.id === jobId) setSelectedJob(null);
+      await fetchInspections();
+    } else {
+      alert('Failed to delete job: ' + error.message);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center">
+        <div className="text-center space-y-3">
+          <div className="w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-slate-400 text-sm">Loading True Pitch...</p>
+        </div>
+      </div>
     );
   }
 
+  // Login / Signup Screen
   if (!session) {
-    return h('div', { className: 'min-h-screen flex items-center justify-center p-4' },
-      h('div', { className: 'bg-white w-full max-w-md p-6 rounded-2xl border shadow-xl' },
-        h('div', { className: 'text-center mb-6' },
-          h('div', { className: 'text-2xl font-extrabold tracking-wide text-white' }, 'TRUE PITCH'),
-          h('div', { className: 'text-xs tracking-widest text-orange-400 font-semibold mt-1' }, 'ROOF INSPECTION & MEASUREMENT')
-        ),
-        h('div', { className: 'grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-900 border border-slate-700 mb-5' },
-          h('button', {
-            type: 'button',
-            onClick: () => { setAuthMode('signin'); setAuthError(''); },
-            className: `py-2.5 rounded-lg text-sm font-bold transition ${authMode === 'signin' ? 'bg-orange-500 text-slate-950' : 'text-slate-300'}`
-          }, 'Sign In'),
-          h('button', {
-            type: 'button',
-            onClick: () => { setAuthMode('signup'); setAuthError(''); },
-            className: `py-2.5 rounded-lg text-sm font-bold transition ${authMode === 'signup' ? 'bg-orange-500 text-slate-950' : 'text-slate-300'}`
-          }, 'Create Account')
-        ),
-        authError && h('div', { className: 'mb-4 p-3 rounded-lg bg-red-950 border border-red-700 text-red-200 text-xs' }, authError),
-        h('form', { onSubmit: handleAuth, className: 'space-y-4' },
-          authMode === 'signup' && h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Full Name'),
-            h('input', {
-              type: 'text',
-              required: true,
-              value: fullName,
-              onChange: (e) => setFullName(e.target.value),
-              placeholder: 'John Doe',
-              className: 'w-full px-3 py-2.5 rounded-lg border text-sm'
-            })
-          ),
-          authMode === 'signup' && h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Company Name (Optional)'),
-            h('input', {
-              type: 'text',
-              value: companyName,
-              onChange: (e) => setCompanyName(e.target.value),
-              placeholder: 'Roofing / Adjusting Company',
-              className: 'w-full px-3 py-2.5 rounded-lg border text-sm'
-            })
-          ),
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Email Address'),
-            h('input', {
-              type: 'email',
-              required: true,
-              value: email,
-              onChange: (e) => setEmail(e.target.value),
-              placeholder: 'you@company.com',
-              className: 'w-full px-3 py-2.5 rounded-lg border text-sm'
-            })
-          ),
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Password'),
-            h('input', {
-              type: 'password',
-              required: true,
-              value: password,
-              onChange: (e) => setPassword(e.target.value),
-              placeholder: '••••••••',
-              className: 'w-full px-3 py-2.5 rounded-lg border text-sm'
-            })
-          ),
-          h('button', {
-            type: 'submit',
-            disabled: authLoading,
-            className: 'w-full py-3 rounded-lg bg-orange-500 text-slate-950 font-extrabold text-sm tracking-wide'
-          }, authLoading ? 'Please wait...' : (authMode === 'signin' ? 'Sign In to Portal' : 'Create Account'))
-        )
-      )
+    return (
+      <div className="min-h-screen bg-slate-950 text-white flex flex-col justify-center px-4 py-12">
+        <div className="max-w-md w-full mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-11 h-11 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 font-bold">
+              <Home className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold tracking-tight">True Pitch</h1>
+              <p className="text-xs text-slate-400">Roof Inspection & Field Operations</p>
+            </div>
+          </div>
+
+          {authError && (
+            <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/40 text-red-300 text-sm">
+              {authError}
+            </div>
+          )}
+
+          <form onSubmit={handleAuth} className="space-y-4">
+            {authMode === 'signup' && (
+              <div>
+                <label className="block text-xs font-medium text-slate-400 mb-1">Full Name</label>
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-amber-500"
+                  placeholder="John Doe"
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-medium text-slate-400 mb-1">Email</label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-amber-500"
+                placeholder="you@example.com"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-400 mb-1">Password</label>
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-amber-500"
+                placeholder="••••••••"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full py-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition"
+            >
+              {authMode === 'login' ? 'Sign In' : 'Create Account'}
+            </button>
+          </form>
+
+          <div className="mt-5 text-center">
+            <button
+              type="button"
+              onClick={() => setAuthMode(authMode === 'login' ? 'signup' : 'login')}
+              className="text-xs text-amber-400 hover:underline"
+            >
+              {authMode === 'login' ? "Don't have an account? Sign up" : 'Already have an account? Sign in'}
+            </button>
+          </div>
+        </div>
+      </div>
     );
   }
 
-  if (profile?.role === 'revoked') {
-    return h('div', { className: 'min-h-screen flex items-center justify-center p-6' },
-      h('div', { className: 'bg-white max-w-md w-full p-6 rounded-2xl border border-red-700 text-center space-y-4' },
-        h(Shield, { className: 'w-12 h-12 text-red-500 mx-auto' }),
-        h('h2', { className: 'text-xl font-bold text-white' }, 'Portal Access Revoked'),
-        h('p', { className: 'text-sm text-slate-300' }, 'Your technician or client access has been deactivated by True Pitch Administration.'),
-        h('button', {
-          onClick: handleSignOut,
-          className: 'w-full py-2.5 rounded-lg bg-slate-800 border border-slate-600 text-white font-semibold text-sm'
-        }, 'Sign Out')
-      )
-    );
-  }
+  const isAdmin = profile?.role === 'admin' || ADMIN_EMAILS.includes((session.user.email || '').toLowerCase());
+  const currentStep = INSPECTION_STEPS[currentStepIndex];
+  const stepPhotos = jobPhotos.filter((p) => p.step_id === currentStep?.id);
 
-   const currentStepObj = TECH_STEPS[currentStep] || TECH_STEPS[0];
-  const currentStepPhotos = jobPhotos.filter((p) => p.step_key === currentStepObj.key);
-  const satUrl = activeJob
-  ? ['https:/', ['maps', 'google', 'com'].join('.'), '?q='].join('/') + encodeURIComponent(activeJob.property_address) + '&t=k&z=20'
+  // Calculate step completion counts
+  const completedStepsCount = INSPECTION_STEPS.filter((step) =>
+    jobPhotos.some((p) => p.step_id === step.id)
+  ).length;
 
+  return (
+    <div className="min-h-screen bg-slate-950 text-white pb-20">
+      {/* Top Navigation Header */}
+      <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3">
+        <div className="max-w-3xl mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-lg bg-amber-500 flex items-center justify-center text-slate-950 font-bold">
+              <Home className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-base tracking-tight">True Pitch</span>
+                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                  {isAdmin ? 'ADMIN' : (profile?.role || 'INSPECTOR')}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400 truncate max-w-[160px] sm:max-w-xs">
+                {session.user.email}
+              </p>
+            </div>
+          </div>
 
+          <button
+            type="button"
+            onClick={() => supabase.auth.signOut()}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Sign Out</span>
+          </button>
+        </div>
 
+        {/* Role / Screen Switcher Tabs */}
+        <div className="max-w-3xl mx-auto mt-3 grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveView('inspector');
+              setSelectedJob(null);
+            }}
+            className={`py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+              activeView === 'inspector'
+                ? 'bg-amber-500 text-slate-950'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <ClipboardCheck className="w-4 h-4" />
+            <span>Field Tech</span>
+          </button>
 
+          <button
+            type="button"
+            onClick={() => {
+              setActiveView('client');
+              setSelectedJob(null);
+            }}
+            className={`py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+              activeView === 'client'
+                ? 'bg-amber-500 text-slate-950'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <Plus className="w-4 h-4" />
+            <span>New Request</span>
+          </button>
 
-    : '#';
+          <button
+            type="button"
+            onClick={() => {
+              setActiveView('admin');
+              setSelectedJob(null);
+            }}
+            className={`py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+              activeView === 'admin'
+                ? 'bg-amber-500 text-slate-950'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <ShieldCheck className="w-4 h-4" />
+            <span>All Jobs ({inspections.length})</span>
+          </button>
+        </div>
+      </header>
 
-  return h('div', { className: 'min-h-screen pb-12' },
-    h('header', { className: 'bg-white border-b px-4 py-3 flex items-center justify-between sticky top-0 z-20 print:hidden' },
-      h(TruePitchLogo),
-      h('div', { className: 'flex items-center gap-3' },
-        h('div', { className: 'text-right hidden sm:block' },
-          h('div', { className: 'text-xs font-bold text-white' }, profile?.full_name || session.user.email),
-          h('div', { className: 'text-[10px] font-bold uppercase tracking-wider text-orange-400' }, profile?.role || 'client')
-        ),
-        h('button', {
-          onClick: handleSignOut,
-          className: 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-xs font-semibold text-slate-200'
-        }, h(LogOut, { className: 'w-3.5 h-3.5' }), 'Sign Out')
-      )
-    ),
+      <main className="max-w-3xl mx-auto px-4 pt-5">
+        {/* ========================================================= */}
+        {/* VIEW 1: CLIENT / NEW INSPECTION REQUEST FORM              */}
+        {/* ========================================================= */}
+        {activeView === 'client' && (
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <h2 className="text-lg font-bold mb-1">Submit Inspection Request</h2>
+            <p className="text-xs text-slate-400 mb-5">
+              Enter property details below to dispatch a field technician.
+            </p>
 
-    h('main', { className: 'max-w-3xl mx-auto p-4 space-y-6' },
+            {requestSuccess && (
+              <div className="mb-4 p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-sm flex items-center justify-between">
+                <span>Inspection request saved! It is now live in the Field Tech queue.</span>
+                <button
+                  type="button"
+                  onClick={() => setActiveView('inspector')}
+                  className="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-xs"
+                >
+                  Open Queue
+                </button>
+              </div>
+            )}
 
-      viewMode === 'queue' && h('div', { className: 'space-y-6' },
-        h('div', { className: 'flex flex-wrap items-center justify-between gap-3' },
-          h('div', null,
-            h('h1', { className: 'text-xl font-extrabold text-white' }, isStaff ? 'Field Inspection Queue' : 'My Roof Inspections'),
-            h('p', { className: 'text-xs text-slate-400' }, 'Tap any address below to open GPS navigation before starting.')
-          ),
-          h('button', {
-            onClick: () => setShowNewJob(!showNewJob),
-            className: 'flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-orange-500 text-slate-950 font-extrabold text-xs'
-          }, h(Plus, { className: 'w-4 h-4' }), showNewJob ? 'Close Form' : 'New Inspection Request')
-        ),
+            <form onSubmit={handleClientSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">
+                  Property Address *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={clientForm.property_address}
+                  onChange={(e) => setClientForm({ ...clientForm, property_address: e.target.value })}
+                  placeholder="123 Main St, Godley, TX 76044"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:border-amber-500 focus:outline-none"
+                />
+              </div>
 
-        showNewJob && h('form', { onSubmit: handleCreateJob, className: 'bg-white p-5 rounded-2xl border space-y-4' },
-          h('h2', { className: 'text-sm font-bold text-orange-400 uppercase tracking-wider' }, 'Request Property Inspection'),
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Property Street Address *'),
-            h('input', {
-              type: 'text',
-              required: true,
-              value: newAddress,
-              onChange: (e) => setNewAddress(e.target.value),
-              placeholder: '123 Main St, City, TX 76044',
-              className: 'w-full px-3 py-2.5 rounded-lg border text-sm'
-            })
-          ),
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Homeowner / Contact Name'),
-            h('input', {
-              type: 'text',
-              value: newHomeowner,
-              onChange: (e) => setNewHomeowner(e.target.value),
-              placeholder: 'Homeowner Name',
-              className: 'w-full px-3 py-2.5 rounded-lg border text-sm'
-            })
-          ),
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Storm Date / Gate Code / Notes'),
-            h('textarea', {
-              rows: 2,
-              value: newNotes,
-              onChange: (e) => setNewNotes(e.target.value),
-              placeholder: 'Optional notes for field technician...',
-              className: 'w-full px-3 py-2 rounded-lg border text-sm'
-            })
-          ),
-          h('button', {
-            type: 'submit',
-            disabled: submittingJob,
-            className: 'w-full py-3 rounded-xl bg-orange-500 text-slate-950 font-extrabold text-sm'
-          }, submittingJob ? 'Submitting...' : 'Submit Inspection Request')
-        ),
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                    Homeowner Name
+                  </label>
+                  <input
+                    type="text"
+                    value={clientForm.homeowner_name}
+                    onChange={(e) => setClientForm({ ...clientForm, homeowner_name: e.target.value })}
+                    placeholder="Jane Smith"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:border-amber-500 focus:outline-none"
+                  />
+                </div>
 
-        jobs.length === 0
-          ? h('div', { className: 'bg-white p-8 rounded-2xl border text-center text-sm text-slate-400' }, 'No inspections in queue yet.')
-          
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                    Phone Number
+                  </label>
+                  <input
+                    type="tel"
+                    value={clientForm.phone}
+                    onChange={(e) => setClientForm({ ...clientForm, phone: e.target.value })}
+                    placeholder="(817) 555-0199"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:border-amber-500 focus:outline-none"
+                  />
+                </div>
+              </div>
 
-              jobs.map((job) => {
-              const gpsUrl = ['https:/', ['maps', 'google', 'com'].join('.'), '?q='].join('/') + encodeURIComponent(job.property_address);
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                    Insurance Carrier (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={clientForm.insurance_carrier}
+                    onChange={(e) => setClientForm({ ...clientForm, insurance_carrier: e.target.value })}
+                    placeholder="State Farm, Allstate, etc."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:border-amber-500 focus:outline-none"
+                  />
+                </div>
 
-                return h('div', { key: job.id, className: 'bg-white p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4' },
-                  h('div', { className: 'space-y-1' },
-                    h('div', { className: 'flex items-center gap-2 flex-wrap' },
-                      h('span', { className: 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-orange-400 border border-slate-700' }, job.stage || 'Request Received'),
-                      job.homeowner_name && h('span', { className: 'text-xs text-slate-400' }, `• ${job.homeowner_name}`)
-                    ),
-                    h('a', {
-                      href: gpsUrl,
-                      target: '_blank',
-                      rel: 'noopener noreferrer',
-                      className: 'inline-flex items-center gap-1.5 text-base font-extrabold text-orange-400 underline'
-                    }, h(Navigation, { className: 'w-4 h-4 shrink-0' }), job.property_address),
-                    job.notes && h('p', { className: 'text-xs text-slate-400' }, job.notes),
-                    job.measurements?.inspectedBy && h('p', { className: 'text-[11px] text-slate-500' }, `Tech: ${job.measurements.inspectedBy}`)
-                  ),
-                  h('div', { className: 'flex items-center gap-2 shrink-0' },
-                    isStaff && h('button', {
-                      onClick: () => openJob(job, 'inspect'),
-                      className: 'px-4 py-2.5 rounded-xl bg-orange-500 text-slate-950 font-extrabold text-xs'
-                    }, job.stage === 'Report Ready' ? 'Re-Inspect' : 'Start Inspection'),
-                    job.stage === 'Report Ready' && h('button', {
-                      onClick: () => openJob(job, 'report'),
-                      className: 'flex items-center gap-1 px-3.5 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs'
-                    }, h(FileText, { className: 'w-3.5 h-3.5' }), 'View Report')
-                  )
-                );
-              })
-            ),
+                <div>
+                  <label className="block text-xs font-medium text-slate-300 mb-1">
+                    Claim Number (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={clientForm.claim_number}
+                    onChange={(e) => setClientForm({ ...clientForm, claim_number: e.target.value })}
+                    placeholder="CLM-987654"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:border-amber-500 focus:outline-none"
+                  />
+                </div>
+              </div>
 
-        isAdmin && teamUsers.length > 0 && h('div', { className: 'bg-white p-5 rounded-2xl border space-y-3 mt-8' },
-          h('div', { className: 'flex items-center justify-between' },
-            h('h2', { className: 'text-sm font-extrabold uppercase tracking-wider text-orange-400' }, 'Admin: Manage Technicians & Access'),
-            h('span', { className: 'text-[11px] text-slate-400' }, `${teamUsers.length} Accounts`)
-          ),
-          h('div', { className: 'divide-y divide-slate-800' },
-            teamUsers.map((u) => h('div', { key: u.id, className: 'py-3 flex flex-wrap items-center justify-between gap-2' },
-              h('div', null,
-                h('div', { className: 'text-sm font-bold text-white' }, u.full_name || u.email),
-                h('div', { className: 'text-xs text-slate-400' }, `${u.email || ''} • Role: `,
-                  h('span', { className: `font-bold uppercase ${u.role === 'revoked' ? 'text-red-400' : 'text-orange-400'}` }, u.role || 'client')
-                )
-              ),
-              u.id !== session.user.id && h('div', { className: 'flex items-center gap-2' },
-                u.role !== 'inspector' && u.role !== 'admin' && h('button', {
-                  onClick: () => handleUpdateUserRole(u.id, 'inspector'),
-                  className: 'flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold'
-                }, h(UserCheck, { className: 'w-3.5 h-3.5' }), 'Approve Tech'),
-                u.role !== 'revoked' && h('button', {
-                  onClick: () => handleUpdateUserRole(u.id, 'revoked'),
-                  className: 'flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold'
-                }, h(Trash2, { className: 'w-3.5 h-3.5' }), 'Revoke Access')
-              )
-            ))
-          )
-        )
-      ),
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">
+                  Access / Gate Code / Notes
+                </label>
+                <textarea
+                  rows={3}
+                  value={clientForm.notes}
+                  onChange={(e) => setClientForm({ ...clientForm, notes: e.target.value })}
+                  placeholder="Gate code, dog in backyard, storm date, etc."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:border-amber-500 focus:outline-none"
+                />
+              </div>
 
-      viewMode === 'inspect' && activeJob && h('div', { className: 'space-y-4' },
-        h('div', { className: 'flex items-center justify-between' },
-          h('button', {
-            onClick: () => resetActiveJobState(),
-            className: 'flex items-center gap-1 text-xs font-bold text-slate-300'
-          }, h(ArrowLeft, { className: 'w-4 h-4' }), 'Back to Queue'),
-          h('span', { className: 'text-xs font-extrabold text-orange-400' }, `Step ${currentStep + 1} of ${TECH_STEPS.length}`)
-        ),
+              <button
+                type="submit"
+                disabled={submittingRequest}
+                className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-sm transition"
+              >
+                {submittingRequest ? 'Saving Request...' : 'Submit Inspection Request'}
+              </button>
+            </form>
+          </div>
+        )}
 
-        h('div', { className: 'w-full bg-slate-800 h-2 rounded-full overflow-hidden' },
-          h('div', {
-            className: 'bg-orange-500 h-full transition-all',
-            style: { width: `${((currentStep + 1) / TECH_STEPS.length) * 100}%` }
-          })
-        ),
+        {/* ========================================================= */}
+        {/* VIEW 2: FIELD TECHNICIAN STEP-BY-STEP WORKFLOW            */}
+        {/* ========================================================= */}
+        {activeView === 'inspector' && !selectedJob && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold">Field Inspection Queue</h2>
+                <p className="text-xs text-slate-400">
+                  Tap any property address to launch the 12-step visual photo guide.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveView('client')}
+                className="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs flex items-center gap-1"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Job</span>
+              </button>
+            </div>
 
-        h('div', { className: 'bg-white p-5 rounded-2xl border space-y-4 shadow-lg' },
-          h('div', { className: 'border-b border-slate-700 pb-3' },
-            h('div', { className: 'text-[11px] font-bold uppercase tracking-wider text-orange-400' }, activeJob.property_address),
-            h('h2', { className: 'text-lg font-extrabold text-white mt-0.5' }, currentStepObj.title),
-            h('p', { className: 'text-xs text-slate-300 mt-1' }, currentStepObj.desc)
-          ),
+            {inspections.length === 0 ? (
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center">
+                <p className="text-slate-300 font-medium mb-2">No inspection jobs yet</p>
+                <p className="text-xs text-slate-400 mb-4">
+                  Create a new inspection request to start the step-by-step field guide.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveView('client')}
+                  className="px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs"
+                >
+                  Create First Job
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {inspections.map((job) => (
+                  <div
+                    key={job.id}
+                    onClick={() => openJobWorkflow(job)}
+                    className="bg-slate-900 hover:bg-slate-800/80 border border-slate-800 rounded-2xl p-4 cursor-pointer transition flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span
+                          className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
+                            job.status === 'completed'
+                              ? 'bg-emerald-500/20 text-emerald-400'
+                              : job.status === 'in_progress'
+                              ? 'bg-amber-500/20 text-amber-400'
+                              : 'bg-sky-500/20 text-sky-400'
+                          }`}
+                        >
+                          {job.status || 'pending'}
+                        </span>
+                        <span className="text-xs text-slate-400 truncate">
+                          {job.homeowner_name || 'Homeowner'}
+                        </span>
+                      </div>
+                      <h3 className="font-bold text-base text-white truncate">
+                        {job.property_address || job.address}
+                      </h3>
+                      {job.notes && (
+                        <p className="text-xs text-slate-400 truncate mt-1">{job.notes}</p>
+                      )}
+                    </div>
 
-          h('div', { className: 'bg-slate-900/90 border border-slate-700 rounded-xl p-3 space-y-2' },
-            h('div', { className: 'text-[11px] font-bold text-orange-400 uppercase tracking-wider flex items-center gap-1.5' },
-              h(Eye, { className: 'w-3.5 h-3.5' }), 'What to Look For & Capture:'
-            ),
-            h('ul', { className: 'text-xs text-slate-300 list-disc pl-5 space-y-1' },
-              currentStepObj.checklist.map((item, idx) => h('li', { key: idx }, item))
-            ),
-            h('div', { className: 'pt-2' },
-              h('img', {
-                src: currentStepObj.exampleImg,
-                alt: currentStepObj.exampleLabel,
-                onError: (e) => { e.currentTarget.style.display = 'none'; },
-                className: 'w-full max-h-44 object-cover rounded-lg border border-slate-700 mb-1.5'
-              }),
-              h('div', { className: 'text-[11px] text-amber-300 font-medium' }, currentStepObj.exampleLabel)
-            )
-          ),
+                    <div className="flex items-center gap-2">
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          onClick={(e) => handleDeleteJob(job.id, e)}
+                          className="p-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400"
+                          title="Delete Job"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                      <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+                        <ArrowRight className="w-5 h-5" />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
-          currentStepObj.showSatellite && h('a', {
-            href: satUrl,
-            target: '_blank',
-            rel: 'noopener noreferrer',
-            className: 'w-full py-3 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-2'
-          }, h(Navigation, { className: 'w-4 h-4' }), 'Open Top-Down Satellite Roof View (Screenshot & Upload)'),
+        {/* ========================================================= */}
+        {/* ACTIVE 12-STEP VISUAL INSPECTION WIZARD                   */}
+        {/* ========================================================= */}
+        {activeView === 'inspector' && selectedJob && (
+          <div className="space-y-4">
+            {/* Job Top Bar */}
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <button
+                  type="button"
+                  onClick={() => setSelectedJob(null)}
+                  className="flex items-center gap-1 text-xs font-semibold text-amber-400 hover:underline"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>Back to Job List</span>
+                </button>
+                <span className="text-xs font-semibold text-slate-400">
+                  {completedStepsCount} / {INSPECTION_STEPS.length} Steps with Photos
+                </span>
+              </div>
 
-          h('div', { className: 'space-y-3 pt-1' },
-            h('label', { className: 'w-full py-3.5 px-4 rounded-xl border-2 border-dashed border-orange-500 bg-slate-900 text-center cursor-pointer flex flex-col items-center justify-center gap-1' },
-              h(Camera, { className: 'w-6 h-6 text-orange-400' }),
-              h('span', { className: 'text-sm font-extrabold text-white' }, 'Take Photos / Add From Camera'),
-              h('span', { className: 'text-[11px] text-slate-400' }, 'You can add multiple photos before tapping Save & Next Step'),
-              h('input', {
-                type: 'file',
-                accept: 'image/*',
-                multiple: true,
-                onChange: (e) => {
-                  const files = Array.from(e.target.files || []);
-                  if (files.length > 0) setPendingFiles((prev) => [...prev, ...files]);
-                },
-                className: 'hidden'
-              })
-            ),
+              <h2 className="font-bold text-base text-white">
+                {selectedJob.property_address || selectedJob.address}
+              </h2>
+              <p className="text-xs text-slate-400">
+                {selectedJob.homeowner_name} {selectedJob.phone ? `• ${selectedJob.phone}` : ''}
+              </p>
 
-            pendingFiles.length > 0 && h('div', { className: 'p-3 rounded-xl bg-slate-900 border border-orange-500/40 space-y-2' },
-              h('div', { className: 'text-xs font-bold text-orange-400' }, `${pendingFiles.length} New Photo(s) Ready to Save:`),
-              h('div', { className: 'grid grid-cols-3 gap-2' },
-                pendingFiles.map((f, idx) => h('div', { key: idx, className: 'relative' },
-                  h('img', {
-                    src: URL.createObjectURL(f),
-                    alt: 'Preview',
-                    className: 'w-full h-20 object-cover rounded-lg border border-slate-700'
-                  }),
-                  h('button', {
-                    type: 'button',
-                    onClick: () => setPendingFiles(pendingFiles.filter((_, i) => i !== idx)),
-                    className: 'absolute top-1 right-1 bg-red-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded'
-                  }, 'X')
-                ))
-              )
-            ),
+              {/* Horizontal Scrollable Step Pill Strip (Tap ANY step directly!) */}
+              <div className="mt-4 flex gap-1.5 overflow-x-auto pb-2">
+                {INSPECTION_STEPS.map((step, idx) => {
+                  const hasPhotos = jobPhotos.some((p) => p.step_id === step.id);
+                  const isCurrent = idx === currentStepIndex;
+                  return (
+                    <button
+                      key={step.id}
+                      type="button"
+                      onClick={() => setCurrentStepIndex(idx)}
+                      className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold border transition flex items-center gap-1.5 ${
+                        isCurrent
+                          ? 'bg-amber-500 text-slate-950 border-amber-400'
+                          : hasPhotos
+                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                          : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-600'
+                      }`}
+                    >
+                      <span>Step {idx + 1}</span>
+                      {hasPhotos && <Check className="w-3.5 h-3.5" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-            currentStepPhotos.length > 0 && h('div', { className: 'space-y-1.5' },
-              h('div', { className: 'text-xs font-bold text-emerald-400' }, `Saved Photos for This Step (${currentStepPhotos.length}):`),
-              h('div', { className: 'grid grid-cols-3 gap-2' },
-                currentStepPhotos.map((p) => h('img', {
-                  key: p.id,
-                  src: p.photo_url,
-                  alt: p.step_title,
-                  className: 'w-full h-20 object-cover rounded-lg border border-emerald-600/50'
-                }))
-              )
-            )
-          ),
+            {/* Current Step Visual Guide & Camera Card */}
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+                  {currentStep.category} • Step {currentStepIndex + 1} of {INSPECTION_STEPS.length}
+                </span>
+                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">
+                  {stepPhotos.length} / {currentStep.minPhotos} Required Photos
+                </span>
+              </div>
 
-          h('div', { className: 'pt-3 border-t border-slate-700 space-y-2.5' },
-            h('button', {
-              type: 'button',
-              disabled: uploading || (pendingFiles.length === 0 && currentStepPhotos.length === 0),
-              onClick: () => handleSaveStepAndNext('Damage / Photos Documented'),
-              className: 'w-full py-3.5 rounded-xl bg-orange-500 disabled:opacity-40 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2'
-            }, uploading ? 'Saving Photos...' : (currentStep === TECH_STEPS.length - 1 ? 'Save & Go to Roof Measurements' : 'Save Photos & Next Step'), h(ArrowRight, { className: 'w-4 h-4' })),
+              <h3 className="text-lg font-bold text-white">{currentStep.title}</h3>
 
-            !currentStepObj.alwaysRequired && h('button', {
-              type: 'button',
-              disabled: uploading,
-              onClick: handleSkipStepNoDamage,
-              className: 'w-full py-3 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5'
-            }, h(CheckCircle2, { className: 'w-4 h-4 text-emerald-400' }), 'No Damage / Not Present on House — Next Step'),
+              {/* Visual Reference Diagram */}
+              <div>
+                <p className="text-[11px] font-semibold text-slate-400 uppercase mb-1.5">
+                  Visual Reference Guide
+                </p>
+                <StepGuideDiagram type={currentStep.diagramType} />
+              </div>
 
-            currentStep > 0 && h('button', {
-              type: 'button',
-              disabled: uploading,
-              onClick: () => { setPendingFiles([]); setCurrentStep(currentStep - 1); },
-              className: 'w-full py-2 text-xs font-bold text-slate-400 flex items-center justify-center gap-1'
-            }, h(ArrowLeft, { className: 'w-3.5 h-3.5' }), 'Previous Step')
-          )
-        )
-      ),
+              {/* Plain-English Instructions & Checklist */}
+              <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                <p className="text-sm text-slate-200 leading-relaxed">{currentStep.instruction}</p>
+                <div className="pt-1 space-y-1">
+                  {currentStep.checklist.map((item, i) => (
+                    <div key={i} className="flex items-center gap-2 text-xs text-slate-400">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                      <span>{item}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
 
-      viewMode === 'measure' && activeJob && h('form', { onSubmit: handleFinalizeReport, className: 'bg-white p-5 rounded-2xl border space-y-5' },
-        h('div', { className: 'flex items-center justify-between border-b border-slate-700 pb-3' },
-          h('div', null,
-            h('div', { className: 'text-xs font-bold text-orange-400 uppercase' }, 'Final Step: Roof & Linear Measurements'),
-            h('h2', { className: 'text-lg font-extrabold text-white' }, activeJob.property_address)
-          ),
-          h('button', {
-            type: 'button',
-            onClick: () => { setCurrentStep(TECH_STEPS.length - 1); setViewMode('inspect'); },
-            className: 'text-xs font-bold text-slate-300 underline'
-          }, '← Back to Photos')
-        ),
+              {/* Photo Capture / Multi-Upload Button */}
+              <div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  capture="environment"
+                  onChange={handleStepPhotoUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={uploading}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition"
+                >
+                  <Camera className="w-5 h-5" />
+                  <span>
+                    {uploading
+                      ? 'Uploading Photos...'
+                      : `Take / Upload Photo for Step ${currentStepIndex + 1}`}
+                  </span>
+                </button>
+              </div>
 
-        h('div', { className: 'grid grid-cols-2 sm:grid-cols-3 gap-3' },
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Footprint Sq Ft *'),
-            h('input', { type: 'number', required: true, value: sqFt, onChange: (e) => setSqFt(e.target.value), placeholder: 'Enter Sq Ft', className: 'w-full px-3 py-2 rounded-lg border text-sm' })
-          ),
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Roof Pitch (/12) *'),
-            h('input', { type: 'number', step: '0.5', required: true, value: pitch, onChange: (e) => setPitch(e.target.value), placeholder: 'e.g. 6', className: 'w-full px-3 py-2 rounded-lg border text-sm' })
-          ),
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Waste % *'),
-            h('input', { type: 'number', required: true, value: waste, onChange: (e) => setWaste(e.target.value), placeholder: 'e.g. 10', className: 'w-full px-3 py-2 rounded-lg border text-sm' })
-          ),
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Ridge Length (LF)'),
-            h('input', { type: 'number', value: ridgeLf, onChange: (e) => setRidgeLf(e.target.value), placeholder: 'Linear Ft', className: 'w-full px-3 py-2 rounded-lg border text-sm' })
-          ),
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Hip Length (LF)'),
-            h('input', { type: 'number', value: hipLf, onChange: (e) => setHipLf(e.target.value), placeholder: 'Linear Ft', className: 'w-full px-3 py-2 rounded-lg border text-sm' })
-          ),
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Valley Length (LF)'),
-            h('input', { type: 'number', value: valleyLf, onChange: (e) => setValleyLf(e.target.value), placeholder: 'Linear Ft', className: 'w-full px-3 py-2 rounded-lg border text-sm' })
-          ),
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Eave Length (LF)'),
-            h('input', { type: 'number', value: eaveLf, onChange: (e) => setEaveLf(e.target.value), placeholder: 'Linear Ft', className: 'w-full px-3 py-2 rounded-lg border text-sm' })
-          ),
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Rake Length (LF)'),
-            h('input', { type: 'number', value: rakeLf, onChange: (e) => setRakeLf(e.target.value), placeholder: 'Linear Ft', className: 'w-full px-3 py-2 rounded-lg border text-sm' })
-          ),
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Step Flashing (LF)'),
-            h('input', { type: 'number', value: stepFlashingLf, onChange: (e) => setStepFlashingLf(e.target.value), placeholder: 'Linear Ft', className: 'w-full px-3 py-2 rounded-lg border text-sm' })
-          ),
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Pipe Boots (Qty)'),
-            h('input', { type: 'number', value: pipeBootsCount, onChange: (e) => setPipeBootsCount(e.target.value), placeholder: '0', className: 'w-full px-3 py-2 rounded-lg border text-sm' })
-          ),
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Box/Turbine Vents'),
-            h('input', { type: 'number', value: ventsCount, onChange: (e) => setVentsCount(e.target.value), placeholder: '0', className: 'w-full px-3 py-2 rounded-lg border text-sm' })
-          ),
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Skylights / Chimneys'),
-               h('input', { type: 'text', value: skylightsCount, onChange: (e) => setSkylightsCount(e.target.value), placeholder: 'e.g. 1 Sky, 1 Chim', className: 'w-full px-3 py-2 rounded-lg border text-sm' })
-          )
-        ),
+              {/* Uploaded Photos for This Step */}
+              {stepPhotos.length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+                  {stepPhotos.map((photo) => (
+                    <div
+                      key={photo.id}
+                      className="relative group rounded-xl overflow-hidden border border-slate-700 aspect-square bg-slate-950"
+                    >
+                      <img
+                        src={photo.photo_url}
+                        alt={currentStep.title}
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePhoto(photo.id)}
+                        className="absolute top-1.5 right-1.5 p-1.5 rounded-lg bg-slate-950/80 text-red-400 hover:bg-red-600 hover:text-white"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
 
-        h('div', { className: 'grid grid-cols-1 sm:grid-cols-2 gap-3' },
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Shingle Layers'),
-            h('select', { value: shingleLayers, onChange: (e) => setShingleLayers(e.target.value), className: 'w-full px-3 py-2 rounded-lg border text-sm' },
-              h('option', { value: '1' }, '1 Layer'),
-              h('option', { value: '2' }, '2 Layers'),
-              h('option', { value: '3+' }, '3+ Layers')
-            )
-          ),
-          h('div', null,
-            h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Hail / Storm Finding'),
-            h('select', { value: strikePreset, onChange: (e) => setStrikePreset(e.target.value), className: 'w-full px-3 py-2 rounded-lg border text-sm' },
-              h('option', { value: '' }, 'Select Finding / Strike Size...'),
-              STRIKE_PRESETS.map((sp) => h('option', { key: sp, value: sp }, sp))
-            )
-          )
-        ),
+              {/* Previous / Next Step Navigation Buttons */}
+              <div className="pt-3 border-t border-slate-800 flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  disabled={currentStepIndex === 0}
+                  onClick={() => setCurrentStepIndex((prev) => Math.max(0, prev - 1))}
+                  className="flex-1 py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white font-semibold text-sm flex items-center justify-center gap-1.5"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                  <span>Previous Step</span>
+                </button>
 
-        h('div', null,
-          h('label', { className: 'block text-xs font-semibold text-slate-300 mb-1' }, 'Inspector Field Notes (Crickets, Flashing, Code Items)'),
-          h('textarea', {
-            rows: 3,
-            value: inspectorNotes,
-            onChange: (e) => setInspectorNotes(e.target.value),
-            placeholder: 'Note chimney cricket condition, pipe boot sizes, drip edge presence, or test square hit counts...',
-            className: 'w-full px-3 py-2 rounded-lg border text-sm'
-          })
-        ),
+                {currentStepIndex < INSPECTION_STEPS.length - 1 ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCurrentStepIndex((prev) => Math.min(INSPECTION_STEPS.length - 1, prev + 1))
+                    }
+                    className="flex-1 py-3 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-1.5"
+                  >
+                    <span>Next Step</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => handleSaveNotesAndComplete(true)}
+                    className="flex-1 py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-1.5"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Finish Inspection</span>
+                  </button>
+                )}
+              </div>
+            </div>
 
-        parsedSqFt > 0 && h('div', { className: 'p-3 rounded-xl bg-slate-900 border border-orange-500/40 flex justify-between text-xs font-bold' },
-          h('span', null, `True Area: ${trueRoofSqFt} sq ft`),
-          h('span', { className: 'text-orange-400' }, `Order Total: ${totalSquares} Squares (${totalWithWasteSqFt} sq ft)`)
-        ),
+            {/* Field Findings & Completion Notes */}
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+              <label className="block text-xs font-bold uppercase text-slate-400">
+                Technician Roof & Hail Findings Notes
+              </label>
+              <textarea
+                rows={3}
+                value={inspectorNotes}
+                onChange={(e) => setInspectorNotes(e.target.value)}
+                placeholder="Record hail hits per square, shingle type (3-tab vs architectural), drip edge, and recommended scope..."
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:border-amber-500 focus:outline-none"
+              />
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={savingNotes}
+                  onClick={() => handleSaveNotesAndComplete(false)}
+                  className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white"
+                >
+                  {savingNotes ? 'Saving...' : 'Save Notes'}
+                </button>
+                <button
+                  type="button"
+                  disabled={savingNotes}
+                  onClick={() => handleSaveNotesAndComplete(true)}
+                  className="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-slate-950"
+                >
+                  Mark Job Complete
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
-        h('button', {
-          type: 'submit',
-          disabled: savingReport,
-          className: 'w-full py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-sm'
-        }, savingReport ? 'Generating Report...' : 'Finalize Calculations & Generate Report')
-      ),
+        {/* ========================================================= */}
+        {/* VIEW 3: ALL JOBS / ADMIN MANAGEMENT & DELETE              */}
+        {/* ========================================================= */}
+        {activeView === 'admin' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold">All Inspection Jobs</h2>
+                <p className="text-xs text-slate-400">
+                  Manage active requests, open reports, or delete jobs.
+                </p>
+              </div>
+            </div>
 
-      viewMode === 'report' && activeJob && h('div', { className: 'bg-white p-6 rounded-2xl border space-y-6' },
-        h('div', { className: 'flex items-center justify-between border-b border-slate-700 pb-4 print:hidden' },
-          h('button', { onClick: () => resetActiveJobState(), className: 'text-xs font-bold text-slate-300' }, '← Back to Queue'),
-          h('button', {
-            onClick: () => window.print(),
-            className: 'flex items-center gap-1.5 px-4 py-2 rounded-xl bg-orange-500 text-slate-950 font-extrabold text-xs'
-          }, h(Printer, { className: 'w-4 h-4' }), 'Print / Save PDF')
-        ),
+            <div className="space-y-3">
+              {inspections.map((job) => (
+                <div
+                  key={job.id}
+                  className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3"
+                >
+                  <div
+                    onClick={() => {
+                      setActiveView('inspector');
+                      openJobWorkflow(job);
+                    }}
+                    className="min-w-0 flex-1 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-800 text-amber-400">
+                        {job.status || 'pending'}
+                      </span>
+                      <span className="text-xs text-slate-400">{job.homeowner_name}</span>
+                    </div>
+                    <h3 className="font-bold text-sm text-white truncate">
+                      {job.property_address || job.address}
+                    </h3>
+                    {job.inspector_notes && (
+                      <p className="text-xs text-slate-400 truncate mt-1">
+                        Notes: {job.inspector_notes}
+                      </p>
+                    )}
+                  </div>
 
-        h('div', { className: 'flex flex-wrap justify-between items-start gap-4 border-b border-slate-700 pb-4' },
-          h('div', null,
-            h('div', { className: 'text-xs font-extrabold text-orange-400 uppercase tracking-wider' }, 'TRUE PITCH INSPECTION & MEASUREMENT REPORT'),
-            h('h1', { className: 'text-xl font-extrabold text-white mt-1' }, activeJob.property_address),
-            activeJob.homeowner_name && h('p', { className: 'text-xs text-slate-400' }, `Homeowner: ${activeJob.homeowner_name}`),
-            activeJob.measurements?.inspectedBy && h('p', { className: 'text-xs text-slate-400' }, `Inspector: ${activeJob.measurements.inspectedBy}`)
-          ),
-          h('div', { className: 'text-right' },
-            h('div', { className: 'text-2xl font-extrabold text-orange-400' }, `${activeJob.measurements?.totalSquares || '0.00'} SQ`),
-            h('div', { className: 'text-xs text-slate-400' }, `Pitch: ${activeJob.measurements?.pitch || '-'}/12 • Waste: ${activeJob.measurements?.waste || '0'}%`)
-          )
-        ),
-
-        h('div', { className: 'grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs' },
-          h('div', { className: 'p-3 rounded-xl bg-slate-900 border border-slate-800' }, h('div', { className: 'text-slate-400' }, 'Ridge / Hip'), h('div', { className: 'font-bold text-white mt-0.5' }, `${activeJob.measurements?.ridgeLf || 0} LF / ${activeJob.measurements?.hipLf || 0} LF`)),
-          h('div', { className: 'p-3 rounded-xl bg-slate-900 border border-slate-800' }, h('div', { className: 'text-slate-400' }, 'Valleys'), h('div', { className: 'font-bold text-white mt-0.5' }, `${activeJob.measurements?.valleyLf || 0} LF`)),
-          h('div', { className: 'p-3 rounded-xl bg-slate-900 border border-slate-800' }, h('div', { className: 'text-slate-400' }, 'Eaves / Rakes'), h('div', { className: 'font-bold text-white mt-0.5' }, `${activeJob.measurements?.eaveLf || 0} LF / ${activeJob.measurements?.rakeLf || 0} LF`)),
-          h('div', { className: 'p-3 rounded-xl bg-slate-900 border border-slate-800' }, h('div', { className: 'text-slate-400' }, 'Step Flashing'), h('div', { className: 'font-bold text-white mt-0.5' }, `${activeJob.measurements?.stepFlashingLf || 0} LF`)),
-          h('div', { className: 'p-3 rounded-xl bg-slate-900 border border-slate-800' }, h('div', { className: 'text-slate-400' }, 'Pipe Boots / Vents'), h('div', { className: 'font-bold text-white mt-0.5' }, `${activeJob.measurements?.pipeBootsCount || 0} Boots / ${activeJob.measurements?.ventsCount || 0} Vents`)),
-          h('div', { className: 'p-3 rounded-xl bg-slate-900 border border-slate-800' }, h('div', { className: 'text-slate-400' }, 'Skylights / Chimneys'), h('div', { className: 'font-bold text-white mt-0.5' }, activeJob.measurements?.skylightsCount || 'None noted')),
-          h('div', { className: 'p-3 rounded-xl bg-slate-900 border border-slate-800' }, h('div', { className: 'text-slate-400' }, 'Shingle Layers'), h('div', { className: 'font-bold text-white mt-0.5' }, `${activeJob.measurements?.shingleLayers || '1'} Layer`)),
-          h('div', { className: 'p-3 rounded-xl bg-slate-900 border border-slate-800' }, h('div', { className: 'text-slate-400' }, 'Storm Finding'), h('div', { className: 'font-bold text-orange-400 mt-0.5' }, activeJob.measurements?.strikePreset || 'Not specified'))
-        ),
-
-        activeJob.measurements?.inspectorNotes && h('div', { className: 'p-3.5 rounded-xl bg-slate-900 border border-slate-800 text-xs' },
-          h('div', { className: 'font-bold text-orange-400 mb-1' }, 'Inspector Field Notes'),
-          h('p', { className: 'text-slate-200 whitespace-pre-line' }, activeJob.measurements.inspectorNotes)
-        ),
-
-        h('div', { className: 'space-y-2' },
-          h('h3', { className: 'text-xs font-extrabold uppercase tracking-wider text-orange-400' }, '12-Point Inspection Checklist Summary'),
-          h('div', { className: 'grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs' },
-            TECH_STEPS.map((st) => {
-              const status = activeJob.measurements?.stepStatuses?.[st.key] || 'Pending';
-              return h('div', { key: st.key, className: 'p-2.5 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-2' },
-                h('span', { className: 'text-slate-200 font-medium truncate' }, st.title),
-                h('span', { className: `text-[10px] font-bold px-2 py-0.5 rounded shrink-0 ${status.includes('Damage') ? 'bg-orange-500/20 text-orange-300' : 'bg-slate-800 text-slate-400'}` }, status)
-              );
-            })
-          )
-        ),
-
-        jobPhotos.length > 0 && h('div', { className: 'space-y-3' },
-          h('h3', { className: 'text-xs font-extrabold uppercase tracking-wider text-orange-400' }, `Photographic Evidence (${jobPhotos.length} Photos)`),
-          h('div', { className: 'grid grid-cols-2 sm:grid-cols-3 gap-3' },
-            jobPhotos.map((photo) => h('div', { key: photo.id, className: 'rounded-xl overflow-hidden border border-slate-700 bg-slate-900' },
-              h('img', { src: photo.photo_url, alt: photo.step_title, className: 'w-full h-36 object-cover' }),
-              h('div', { className: 'p-2 text-[11px] font-semibold text-slate-200' }, photo.step_title)
-            ))
-          )
-        )
-      )
-    )
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveView('inspector');
+                        openJobWorkflow(job);
+                      }}
+                      className="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs"
+                    >
+                      Open
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handleDeleteJob(job.id, e)}
+                      className="p-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-400"
+                      title="Delete Job"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
   );
 }
