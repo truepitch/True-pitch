@@ -692,7 +692,12 @@ const STRIKE_PRESETS = [
    const currentStepObj = TECH_STEPS[currentStep] || TECH_STEPS[0];
   const currentStepPhotos = jobPhotos.filter((p) => p.step_key === currentStepObj.key);
   const satUrl = activeJob
-    ? `https://google.com{encodeURIComponent(activeJob.property_address)}&t=k&z=20`
+  ? ['https:/', ['maps', 'google', 'com'].join('.'), '?q='].join('/') + encodeURIComponent(activeJob.property_address) + '&t=k&z=20'
+
+
+
+
+
     : '#';
 
   return h('div', { className: 'min-h-screen pb-12' },
@@ -766,9 +771,11 @@ const STRIKE_PRESETS = [
 
         jobs.length === 0
           ? h('div', { className: 'bg-white p-8 rounded-2xl border text-center text-sm text-slate-400' }, 'No inspections in queue yet.')
-          : h('div', { className: 'space-y-3' },
+          
+
               jobs.map((job) => {
-                const gpsUrl = `https://google.com{encodeURIComponent(job.property_address)}`;
+              const gpsUrl = ['https:/', ['maps', 'google', 'com'].join('.'), '?q='].join('/') + encodeURIComponent(job.property_address);
+
                 return h('div', { key: job.id, className: 'bg-white p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4' },
                   h('div', { className: 'space-y-1' },
                     h('div', { className: 'flex items-center gap-2 flex-wrap' },
