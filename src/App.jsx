@@ -75,21 +75,21 @@ async function compressImage(file, maxWidth = 1280, quality = 0.75) {
 }
 
 function TruePitchLogo({ className = 'h-12' }) {
-  return h('div', { className: 'flex items-center gap-3' },
-    h('img', {
-      src: '/true-pitch-icon.png',
-      alt: '',
-      'aria-hidden': true,
-      className: `${className} w-auto object-contain`,
-      style: { maxHeight: '3.5rem', width: 'auto' },
-      onError: (e) => { e.currentTarget.style.display = 'none'; }
-    }),
-    h('div', null,
-      h('div', { className: 'font-black tracking-tight text-xl text-[#172B4D] leading-none' }, 'TRUE PITCH'),
-      h('div', { className: 'text-[10px] font-bold tracking-widest text-slate-500 uppercase mt-0.5' }, 'Roof Inspection & Measurement')
-    )
+  return h('div', { className: 'flex flex-col items-center text-center select-none' },
+    h('svg', { viewBox: '0 0 220 92', className: 'h-16 w-auto overflow-visible' },
+      h('path', { d: 'M 22 76 L 110 12 L 154 44 L 154 24 L 168 24 L 168 54 L 198 76 L 180 76 L 110 25 L 40 76 Z', fill: '#FFFFFF' }),
+      h('line', { x1: '46', y1: '75', x2: '118', y2: '75', stroke: '#F97316', strokeWidth: '4', strokeLinecap: 'round' }),
+      h('path', { d: 'M 80 34 A 48 48 0 0 1 112 75', fill: 'none', stroke: '#F97316', strokeWidth: '4', strokeLinecap: 'round' }),
+      h('line', { x1: '86', y1: '43', x2: '94', y2: '37', stroke: '#F97316', strokeWidth: '3', strokeLinecap: 'round' }),
+      h('line', { x1: '97', y1: '55', x2: '106', y2: '50', stroke: '#F97316', strokeWidth: '3', strokeLinecap: 'round' }),
+      h('line', { x1: '104', y1: '67', x2: '114', y2: '64', stroke: '#F97316', strokeWidth: '3', strokeLinecap: 'round' }),
+      h('path', { d: 'M 54 75 A 12 12 0 0 0 64 64', fill: 'none', stroke: '#F97316', strokeWidth: '2.5' })
+    ),
+    h('div', { className: 'font-black tracking-wider text-2xl text-white leading-none mt-1' }, 'TRUE ', h('span', { className: 'text-orange-500' }, 'PITCH')),
+    h('div', { className: 'text-[10px] font-bold tracking-[0.18em] text-slate-300 uppercase mt-1.5' }, 'Roof Inspection & Measurement')
   );
 }
+
 
 export default function App() {
   if (!supabase) {
