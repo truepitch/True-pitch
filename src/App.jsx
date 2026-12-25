@@ -198,6 +198,14 @@ function PortalApp() {
     }).eq('id', jobId);
     loadData(profile.id);
   }
+    async function deleteJob(jobId) {
+    if (!window.confirm('Permanently delete this job and all its photos?')) return;
+    await supabase.from('inspection_photos').delete().eq('inspection_id', jobId);
+    const { error } = await supabase.from('inspections').delete().eq('id', jobId);
+    if (error) alert(error.message);
+    else setInspections((prev) => prev.filter((j) => j.id !== jobId));
+  }
+
 
   async function openJob(job, targetView) {
     const defaultCollateral = {
@@ -357,8 +365,9 @@ function PortalApp() {
                       techs.map((t) => h('option', { key: t.id, value: t.id }, t.full_name))
                     ),
                     userRole !== 'client' && h('button', { type: 'button', onClick: () => openJob(job, 'inspect'), className: 'inline-flex items-center gap-1.5 bg-[#172B4D] text-white text-xs font-bold px-3.5 py-2 rounded-lg hover:bg-slate-800' }, h(Navigation, { className: 'w-3.5 h-3.5' }), ' Inspect'),
-                    h('button', { type: 'button', onClick: () => openJob(job, 'report'), className: 'inline-flex items-center gap-1.5 bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold px-3.5 py-2 rounded-lg hover:bg-slate-200' }, h(FileText, { className: 'w-3.5 h-3.5' }), ' View Report')
-                  )
+                    h('button', { type: 'button', onClick: () => openJob(job, 'report'), className: 'inline-flex items-center gap-1.5 bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold px-3.5 py-2 rounded-lg hover:bg-slate-200' }, h(FileText, { className: 'w-3.5 h-3.5' }), ' View Report ')
+                  , userRole === 'admin' && h('button', { type: 'button', onClick: () => deleteJob(job.id), className: 'bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold' }, 'Delete')
+)
                 ))
               )
         )
@@ -374,6 +383,11 @@ function PortalApp() {
             h('h2', { className: 'text-lg font-black text-[#172B4D]' }, currentStep.title),
             h('p', { className: 'text-sm text-slate-600 mt-1' }, currentStep.desc)
           ),
+                    h('div', { className: 'flex flex-wrap gap-2 pt-3' },
+            h('a', { href: `${'https://' + 'google.com'}/maps/dir/?api=1&destination=${encodeURIComponent(activeJob.property_address || '')}`, target: '_blank', rel: 'noreferrer', className: 'flex-1 text-center bg-orange-500 text-slate-950 font-extrabold py-2.5 px-3 rounded-lg text-xs' }, 'Open GPS Route ↗'),
+            h('a', { href: `${'https://' + 'google.com'}/maps?q=${encodeURIComponent(activeJob.property_address || '')}&t=k`, target: '_blank', rel: 'noreferrer', className: 'flex-1 text-center bg-slate-800 text-white font-bold py-2.5 px-3 rounded-lg text-xs border border-slate-700' }, 'Top-Down Satellite Roof ↗')
+          ),
+
           coachTip && h('div', { className: 'bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium p-3 rounded-lg' }, coachTip),
           h('label', { className: 'flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-6 cursor-pointer hover:bg-slate-50' },
             h(Camera, { className: 'w-7 h-7 text-slate-500 mb-1.5' }),
