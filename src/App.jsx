@@ -10,7 +10,6 @@ const h = React.createElement;
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-// createClient throws at import time on a missing or malformed URL, which would blank the whole app.
 function initSupabase() {
   if (!SUPABASE_URL || !SUPABASE_KEY) return null;
   try {
@@ -21,6 +20,7 @@ function initSupabase() {
   }
 }
 const supabase = initSupabase();
+
 if (typeof document !== 'undefined' && !document.getElementById('tp-dark-orange')) {
   const s = document.createElement('style');
   s.id = 'tp-dark-orange';
@@ -35,7 +35,6 @@ if (typeof document !== 'undefined' && !document.getElementById('tp-dark-orange'
   `;
   document.head.appendChild(s);
 }
-
 
 const STAGES = ['Request Received', 'Confirmed & Scheduled', 'Tech On-Site', 'Report Ready'];
 
@@ -90,6 +89,97 @@ function TruePitchLogo({ className = 'h-12' }) {
   );
 }
 
+function StepGuideDiagram({ stepKey, compass }) {
+  const guides = {
+    mailbox: {
+      badge: 'FRAMING GUIDE • VERIFICATION',
+      tip: 'Frame clearly so street numbers and curb/mailbox are legible in one shot.',
+      shots: ['1. Curbside mailbox numbers', '2. Porch / plaque house numbers'],
+      svg: h('svg', { viewBox: '0 0 260 110', className: 'w-full h-28 bg-slate-950 rounded-lg border border-slate-700' },
+        h('rect', { x: '0', y: '86', width: '260', height: '24', fill: '#1E293B' }),
+        h('rect', { x: '62', y: '48', width: '10', height: '40', fill: '#94A3B8' }),
+        h('rect', { x: '44', y: '28', width: '48', height: '24', rx: '6', fill: '#334155', stroke: '#F97316', strokeWidth: '2' }),
+        h('text', { x: '68', y: '44', fill: '#FFFFFF', fontSize: '11', fontWeight: 'bold', textAnchor: 'middle' }, '1204'),
+        h('rect', { x: '132', y: '22', width: '96', height: '64', fill: '#0F172A', stroke: '#475569', strokeWidth: '1.5' }),
+        h('rect', { x: '158', y: '36', width: '44', height: '18', rx: '3', fill: '#F97316' }),
+        h('text', { x: '180', y: '49', fill: '#0B1120', fontSize: '10', fontWeight: 'bold', textAnchor: 'middle' }, '1204 MAIN'),
+        h('rect', { x: '34', y: '18', width: '68', height: '74', fill: 'none', stroke: '#38BDF8', strokeDasharray: '4 3', strokeWidth: '1.5' })
+      )
+    },
+    front: {
+      badge: 'FRAMING GUIDE • WIDE SHOT',
+      tip: 'Step across the street so both roof corners, eaves, and driveway fit inside the frame.',
+      shots: ['1. Full front elevation (corner-to-corner)', '2. Left & right front oblique angles'],
+      svg: h('svg', { viewBox: '0 0 260 110', className: 'w-full h-28 bg-slate-950 rounded-lg border border-slate-700' },
+        h('polygon', { points: '45,52 130,18 215,52', fill: '#334155', stroke: '#F97316', strokeWidth: '2' }),
+        h('rect', { x: '58', y: '52', width: '144', height: '42', fill: '#1E293B', stroke: '#64748B', strokeWidth: '1.5' }),
+        h('rect', { x: '118', y: '66', width: '24', height: '28', fill: '#0F172A', stroke: '#94A3B8' }),
+        h('rect', { x: '76', y: '64', width: '24', height: '16', fill: '#38BDF8', fillOpacity: '0.25', stroke: '#38BDF8' }),
+        h('rect', { x: '160', y: '64', width: '24', height: '16', fill: '#38BDF8', fillOpacity: '0.25', stroke: '#38BDF8' }),
+        h('path', { d: 'M 26 24 L 26 14 L 38 14 M 234 24 L 234 14 L 222 14 M 26 88 L 26 98 L 38 98 M 234 88 L 234 98 L 222 98', fill: 'none', stroke: '#F97316', strokeWidth: '2' })
+      )
+    },
+    elevation: {
+      badge: `${(compass || 'SIDE').toUpperCase()} ELEVATION • 8 PHOTOS REQUIRED`,
+      tip: 'Capture wide wall, close-ups of chalked soft-metal dents, downspouts, screens, and AC fins.',
+      shots: ['1-2: Wide elevation & eave line', '3-4: Downspouts & gutters (chalked)', '5-6: Window screens & trim', '7-8: AC condenser / soft metals'],
+      svg: h('svg', { viewBox: '0 0 260 110', className: 'w-full h-28 bg-slate-950 rounded-lg border border-slate-700' },
+        h('rect', { x: '22', y: '20', width: '110', height: '74', fill: '#1E293B', stroke: '#64748B', strokeWidth: '1.5' }),
+        h('line', { x1: '18', y1: '20', x2: '136', y2: '20', stroke: '#F97316', strokeWidth: '3' }),
+        h('rect', { x: '122', y: '20', width: '8', height: '74', fill: '#94A3B8' }),
+        h('circle', { cx: '126', cy: '54', r: '6', fill: 'none', stroke: '#F97316', strokeWidth: '1.5' }),
+        h('rect', { x: '44', y: '36', width: '34', height: '26', fill: '#0F172A', stroke: '#38BDF8', strokeWidth: '1.5' }),
+        h('rect', { x: '154', y: '48', width: '48', height: '46', rx: '4', fill: '#334155', stroke: '#94A3B8', strokeWidth: '1.5' }),
+        h('circle', { cx: '178', cy: '71', r: '14', fill: 'none', stroke: '#F97316', strokeDasharray: '3 2', strokeWidth: '1.5' }),
+        h('text', { x: '228', y: '28', fill: '#F97316', fontSize: '12', fontWeight: 'bold', textAnchor: 'middle' }, (compass || 'N')[0]),
+        h('circle', { cx: '228', cy: '24', r: '12', fill: 'none', stroke: '#F97316', strokeWidth: '1.5' })
+      )
+    },
+    roof: {
+      badge: 'ROOF SLOPE • FUNCTIONAL DAMAGE',
+      tip: 'Use directional chalk arrows pointing to hail bruises, fractured mat, and drip edge.',
+      shots: ['1. Roof overview slope shot', '2. Drip edge & ice/water shield gauge', '3. Chalked hail hits with scale reference'],
+      svg: h('svg', { viewBox: '0 0 260 110', className: 'w-full h-28 bg-slate-950 rounded-lg border border-slate-700' },
+        h('rect', { x: '20', y: '14', width: '220', height: '82', rx: '6', fill: '#1E293B', stroke: '#475569' }),
+        h('line', { x1: '20', y1: '40', x2: '240', y2: '40', stroke: '#334155', strokeWidth: '2' }),
+        h('line', { x1: '20', y1: '68', x2: '240', y2: '68', stroke: '#334155', strokeWidth: '2' }),        h('circle', { cx: '84', cy: '54', r: '10', fill: '#F97316', fillOpacity: '0.25', stroke: '#FFFFFF', strokeWidth: '2' }),
+        h('path', { d: 'M 54 54 L 70 54 M 65 49 L 70 54 L 65 59', fill: 'none', stroke: '#FFFFFF', strokeWidth: '2' }),
+        h('circle', { cx: '174', cy: '28', r: '8', fill: '#F97316', fillOpacity: '0.25', stroke: '#FFFFFF', strokeWidth: '2' }),
+        h('path', { d: 'M 146 28 L 162 28 M 157 23 L 162 28 L 157 33', fill: 'none', stroke: '#FFFFFF', strokeWidth: '2' }),
+        h('text', { x: '130', y: '88', fill: '#94A3B8', fontSize: '9', fontWeight: 'bold', textAnchor: 'middle' }, 'CHALK CIRCLE + ARROW ON GRANULE LOSS')
+      )
+    },
+    ridge: {
+      badge: 'RIDGE / HIP & 10x10 TEST SQUARE',
+      tip: 'Place 24" L-square flat along ridge/hip caps and mark 10ft x 10ft chalk test squares on each slope.',
+      shots: ['1. 24" L-square on ridge & hip caps', '2. 10x10 chalk test square overview', '3. Hit count written clearly in chalk'],
+      svg: h('svg', { viewBox: '0 0 260 110', className: 'w-full h-28 bg-slate-950 rounded-lg border border-slate-700' },
+        h('rect', { x: '24', y: '18', width: '92', height: '74', fill: '#1E293B', stroke: '#FFFFFF', strokeWidth: '2', strokeDasharray: '5 3' }),
+        h('text', { x: '70', y: '48', fill: '#F97316', fontSize: '11', fontWeight: 'bold', textAnchor: 'middle' }, '10 x 10 SQ'),
+        h('text', { x: '70', y: '64', fill: '#FFFFFF', fontSize: '10', fontWeight: 'bold', textAnchor: 'middle' }, 'HITS: 9'),
+        h('line', { x1: '142', y1: '24', x2: '236', y2: '24', stroke: '#64748B', strokeWidth: '10' }),
+        h('path', { d: 'M 156 24 L 218 24 L 218 84', fill: 'none', stroke: '#F97316', strokeWidth: '5' }),
+        h('text', { x: '188', y: '56', fill: '#38BDF8', fontSize: '9', fontWeight: 'bold', textAnchor: 'middle' }, '24" L-SQUARE')
+      )
+    }
+  };
+
+  const activeGuide = guides[stepKey] || guides.elevation;
+
+  return h('div', { className: 'bg-slate-900/90 border border-slate-700 rounded-xl p-3.5 space-y-2.5' },
+    h('div', { className: 'flex items-center justify-between gap-2' },
+      h('span', { className: 'text-[11px] font-extrabold tracking-wider text-orange-400 uppercase' }, activeGuide.badge),
+      h('span', { className: 'text-[10px] font-semibold text-slate-400' }, 'Visual Reference')
+    ),
+    activeGuide.svg,
+    h('p', { className: 'text-xs text-slate-300 leading-relaxed' }, activeGuide.tip),
+    h('div', { className: 'flex flex-wrap gap-1.5' },
+      activeGuide.shots.map((shot) =>
+        h('span', { key: shot, className: 'text-[11px] bg-slate-800 text-slate-200 border border-slate-700 px-2 py-0.5 rounded-md' }, shot)
+      )
+    )
+  );
+}
 
 export default function App() {
   if (!supabase) {
@@ -145,6 +235,7 @@ function PortalApp() {
     setLoading(true);
     const { data: prof } = await supabase.from('profiles').select('*').eq('id', uid).single();
     setProfile(prof);
+    if (prof?.role) setRole(prof.role);
     const { data: jobs } = await supabase.from('inspections').select('*').order('created_at', { ascending: false });
     setInspections(jobs || []);
     const { data: techList } = await supabase.from('profiles').select('*').eq('role', 'tech');
@@ -173,7 +264,7 @@ function PortalApp() {
     ]);
   }
 
-    async function submitClientJob(e) {
+  async function submitClientJob(e) {
     e.preventDefault();
     const approved = stormCandidates.filter((s) => s.approved);
     const { error } = await supabase.from('inspections').insert([{
@@ -189,23 +280,22 @@ function PortalApp() {
     loadData(session.user.id);
   }
 
-
   async function assignTech(jobId, techId) {
     const tech = techs.find((t) => t.id === techId);
     const sched = prompt('Enter Scheduled Date & Window:') || 'Scheduled';
     await supabase.from('inspections').update({
       tech_id: techId, tech_name: tech ? tech.full_name : 'Assigned Tech', scheduled_date: sched, status: 'Confirmed & Scheduled'
     }).eq('id', jobId);
-    loadData(profile.id);
+    loadData(session.user.id);
   }
-    async function deleteJob(jobId) {
+
+  async function deleteJob(jobId) {
     if (!window.confirm('Permanently delete this job and all its photos?')) return;
     await supabase.from('inspection_photos').delete().eq('inspection_id', jobId);
     const { error } = await supabase.from('inspections').delete().eq('id', jobId);
     if (error) alert(error.message);
     else setInspections((prev) => prev.filter((j) => j.id !== jobId));
   }
-
 
   async function openJob(job, targetView) {
     const defaultCollateral = {
@@ -230,21 +320,28 @@ function PortalApp() {
   }
 
   async function uploadStepPhoto(e, stepKey, label, compassDir = '') {
-    const file = e.target.files[0];
-    if (!file || !activeJob) return;
-    const blob = await compressImage(file);
-    const path = `${activeJob.id}/${Date.now()}_${stepKey}.jpg`;
-    const { error: upErr } = await supabase.storage.from('inspection-photos').upload(path, blob, { contentType: 'image/jpeg' });
-    if (upErr) return alert(upErr.message);
-    const { data: { publicUrl } } = supabase.storage.from('inspection-photos').getPublicUrl(path);
-    await supabase.from('inspection_photos').insert([{
-      inspection_id: activeJob.id, step_key: stepKey, label, compass_dir: compassDir, storage_url: publicUrl
-    }]);
-    setCoachTip('Second-Look Quality Check: Photo framing verified. Physically inspect downspouts and chalk test squares before advancing.');
+    const files = Array.from(e.target.files || []);
+    if (!files.length || !activeJob) return;
+    for (let i = 0; i < files.length; i++) {
+      const blob = await compressImage(files[i]);
+      const path = `${activeJob.id}/${Date.now()}_${i}_${stepKey}.jpg`;
+      const { error: upErr } = await supabase.storage.from('inspection-photos').upload(path, blob, { contentType: 'image/jpeg' });
+      if (upErr) {
+        alert(upErr.message);
+        break;
+      }
+      const { data: { publicUrl } } = supabase.storage.from('inspection-photos').getPublicUrl(path);
+      await supabase.from('inspection_photos').insert([{
+        inspection_id: activeJob.id, step_key: stepKey, label, compass_dir: compassDir, storage_url: publicUrl
+      }]);
+    }
+    setCoachTip(`Second-Look Quality Check: ${files.length} photo(s) uploaded. Physically inspect downspouts and chalk test squares before advancing.`);
     const { data: photos } = await supabase.from('inspection_photos').select('*').eq('inspection_id', activeJob.id);
     setJobPhotos(photos || []);
+    e.target.value = '';
   }
-    async function finalizeReport() {
+
+  async function finalizeReport() {
     if (!activeJob) return;
     const rise = Number(activeJob.pitch_rise || 0);
     const footprint = Number(activeJob.footprint_sqft || 0);
@@ -264,7 +361,7 @@ function PortalApp() {
     }).eq('id', activeJob.id);
     if (error) return alert(error.message);
     setActiveJob(updated);
-    await loadData(profile.id);
+    await loadData(session.user.id);
     setView('report');
   }
 
@@ -300,10 +397,10 @@ function PortalApp() {
       )
     );
   }
-
-  const userRole = profile?.role || 'client';
+  const userRole = profile?.role || session.user.user_metadata?.role || 'client';
   const currentStep = TECH_STEPS[stepIdx];
   const stepPhotos = jobPhotos.filter((p) => p.step_key === currentStep?.key);
+  const needsEightPhotos = ['north', 'east', 'south', 'west'].includes(currentStep?.key);
 
   return h('div', { className: 'min-h-screen bg-slate-50 text-slate-900' },
     h('header', { className: 'bg-white border-b border-slate-200 px-4 py-3 sticky top-0 z-10' },
@@ -320,7 +417,7 @@ function PortalApp() {
         userRole === 'client' && h('section', { className: 'bg-white rounded-xl border border-slate-200 p-5 shadow-sm' },
           h('h2', { className: 'text-base font-bold text-[#172B4D] mb-4 flex items-center gap-2' }, h(Plus, { className: 'w-4 h-4 text-blue-600' }), ' Request New Roof Inspection'),
           h('form', { onSubmit: submitClientJob, className: 'space-y-4' },
-            h('div', { className: 'flex flex-col sm:flex-row gap-2' },
+                        h('div', { className: 'flex flex-col sm:flex-row gap-2' },
               h('input', { type: 'text', required: true, placeholder: 'Property Street Address, City, TX', value: intake.property_address, onChange: (e) => setIntake({ ...intake, property_address: e.target.value }), className: 'flex-1 px-3.5 py-2 border border-slate-300 rounded-lg text-sm' }),
               h('button', { type: 'button', onClick: () => lookupNoaaStorms(intake.property_address), className: 'px-4 py-2 bg-blue-50 text-blue-700 border border-blue-200 font-semibold text-sm rounded-lg hover:bg-blue-100 whitespace-nowrap' }, 'Check NOAA Hail')
             ),
@@ -345,7 +442,7 @@ function PortalApp() {
             h('button', { type: 'submit', className: 'bg-[#172B4D] hover:bg-slate-800 text-white font-bold px-5 py-2.5 rounded-lg text-sm' }, 'Submit Inspection Request')
           )
         ),
-                h('section', { className: 'space-y-3' },
+        h('section', { className: 'space-y-3' },
           h('h2', { className: 'text-base font-bold text-[#172B4D]' }, userRole === 'client' ? 'Your Inspection Requests' : 'Active Field Queue'),
           inspections.length === 0
             ? h('div', { className: 'bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500' }, 'No inspection jobs found yet.')
@@ -365,9 +462,9 @@ function PortalApp() {
                       techs.map((t) => h('option', { key: t.id, value: t.id }, t.full_name))
                     ),
                     userRole !== 'client' && h('button', { type: 'button', onClick: () => openJob(job, 'inspect'), className: 'inline-flex items-center gap-1.5 bg-[#172B4D] text-white text-xs font-bold px-3.5 py-2 rounded-lg hover:bg-slate-800' }, h(Navigation, { className: 'w-3.5 h-3.5' }), ' Inspect'),
-                    h('button', { type: 'button', onClick: () => openJob(job, 'report'), className: 'inline-flex items-center gap-1.5 bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold px-3.5 py-2 rounded-lg hover:bg-slate-200' }, h(FileText, { className: 'w-3.5 h-3.5' }), ' View Report ')
-                  , userRole === 'admin' && h('button', { type: 'button', onClick: () => deleteJob(job.id), className: 'bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold' }, 'Delete')
-)
+                    h('button', { type: 'button', onClick: () => openJob(job, 'report'), className: 'inline-flex items-center gap-1.5 bg-slate-100 text-slate-800 border border-slate-300 text-xs font-bold px-3.5 py-2 rounded-lg hover:bg-slate-200' }, h(FileText, { className: 'w-3.5 h-3.5' }), ' View Report '),
+                    userRole === 'admin' && h('button', { type: 'button', onClick: () => deleteJob(job.id), className: 'bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold' }, 'Delete')
+                  )
                 ))
               )
         )
@@ -383,17 +480,17 @@ function PortalApp() {
             h('h2', { className: 'text-lg font-black text-[#172B4D]' }, currentStep.title),
             h('p', { className: 'text-sm text-slate-600 mt-1' }, currentStep.desc)
           ),
-                    h('div', { className: 'flex flex-wrap gap-2 pt-3' },
+          h(StepGuideDiagram, { stepKey: currentStep.key, compass: currentStep.compass }),
+          h('div', { className: 'flex flex-wrap gap-2 pt-1' },
             h('a', { href: `${'https://' + 'google.com'}/maps/dir/?api=1&destination=${encodeURIComponent(activeJob.property_address || '')}`, target: '_blank', rel: 'noreferrer', className: 'flex-1 text-center bg-orange-500 text-slate-950 font-extrabold py-2.5 px-3 rounded-lg text-xs' }, 'Open GPS Route ↗'),
             h('a', { href: `${'https://' + 'google.com'}/maps?q=${encodeURIComponent(activeJob.property_address || '')}&t=k`, target: '_blank', rel: 'noreferrer', className: 'flex-1 text-center bg-slate-800 text-white font-bold py-2.5 px-3 rounded-lg text-xs border border-slate-700' }, 'Top-Down Satellite Roof ↗')
           ),
-
           coachTip && h('div', { className: 'bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium p-3 rounded-lg' }, coachTip),
           h('label', { className: 'flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-6 cursor-pointer hover:bg-slate-50' },
             h(Camera, { className: 'w-7 h-7 text-slate-500 mb-1.5' }),
-            h('span', { className: 'text-sm font-bold text-slate-700' }, 'Capture or Upload Step Photo'),
-            h('input', { type: 'file', accept: 'image/*', multiple: true,
- capture: 'environment', className: 'hidden', onChange: (e) => uploadStepPhoto(e, currentStep.key, currentStep.title, currentStep.compass) })
+            h('span', { className: 'text-sm font-bold text-slate-700' }, 'Capture or Upload Step Photos'),
+            needsEightPhotos && h('span', { className: `text-xs font-bold mt-1 ${stepPhotos.length >= 8 ? 'text-emerald-400' : 'text-orange-400'}` }, `${stepPhotos.length} / 8 Elevation Photos Uploaded`),
+            h('input', { type: 'file', accept: 'image/*', multiple: true, capture: 'environment', className: 'hidden', onChange: (e) => uploadStepPhoto(e, currentStep.key, currentStep.title, currentStep.compass) })
           ),
           stepPhotos.length > 0 && h('div', { className: 'grid grid-cols-2 sm:grid-cols-4 gap-2' },
             stepPhotos.map((p) => h('img', { key: p.id, src: p.storage_url, alt: p.label, className: 'w-full h-24 object-cover rounded-lg border' }))
@@ -408,11 +505,10 @@ function PortalApp() {
           ),
           h('div', { className: 'flex items-center justify-between pt-2' },
             h('button', { type: 'button', disabled: stepIdx === 0, onClick: () => setStepIdx((i) => Math.max(0, i - 1)), className: 'inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-slate-300 text-sm font-semibold disabled:opacity-40' }, h(ArrowLeft, { className: 'w-4 h-4' }), ' Previous'),
-            h('button', { type: 'button', disabled: stepIdx === TECH_STEPS.length - 1 || (['north','east','south','west'].includes(currentStep.key) && stepPhotos.length < 8)
-, onClick: () => setStepIdx((i) => Math.min(TECH_STEPS.length - 1, i + 1)), className: 'inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold disabled:opacity-40' }, 'Next Step ', h(ArrowRight, { className: 'w-4 h-4' }))
+            h('button', { type: 'button', disabled: stepIdx === TECH_STEPS.length - 1 || (needsEightPhotos && stepPhotos.length < 8), onClick: () => setStepIdx((i) => Math.min(TECH_STEPS.length - 1, i + 1)), className: 'inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold disabled:opacity-40' }, 'Next Step ', h(ArrowRight, { className: 'w-4 h-4' }))
           )
         ),
-                h('div', { className: 'bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4' },
+        h('div', { className: 'bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4' },
           h('h3', { className: 'text-base font-bold text-[#172B4D]' }, 'Roof Pitch, Squares & Strike Measurements'),
           h('div', { className: 'grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm' },
             h('div', null, h('label', { className: 'block text-xs font-bold text-slate-600 mb-1' }, 'Footprint Sq Ft'), h('input', { type: 'number', value: activeJob.footprint_sqft, onChange: (e) => setActiveJob({ ...activeJob, footprint_sqft: e.target.value }), className: 'w-full px-3 py-2 border border-slate-300 rounded-lg' })),
@@ -465,4 +561,7 @@ function PortalApp() {
     )
   );
 }
+
+          
+
 
