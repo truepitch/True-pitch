@@ -37,6 +37,15 @@ if (typeof document !== 'undefined' && !document.getElementById('tp-dark-orange'
   `;
   document.head.appendChild(s);
 }
+function TruePitchLogo() {
+  return h('div', { className: 'flex items-center gap-2.5' },
+    h('div', { className: 'w-8 h-8 rounded-lg bg-orange-500 text-slate-950 font-black flex items-center justify-center text-sm' }, 'TP'),
+    h('div', null,
+      h('div', { className: 'font-extrabold text-base tracking-wide text-white leading-none' }, 'TRUE PITCH'),
+      h('div', { className: 'text-[9px] tracking-widest text-orange-400 font-bold mt-0.5' }, 'ROOF INSPECTION')
+    )
+  );
+}
 
 const STAGES = ['Request Received', 'Confirmed & Scheduled', 'Tech On-Site', 'Report Ready'];
 
