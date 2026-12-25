@@ -21,6 +21,21 @@ function initSupabase() {
   }
 }
 const supabase = initSupabase();
+if (typeof document !== 'undefined' && !document.getElementById('tp-dark-orange')) {
+  const s = document.createElement('style');
+  s.id = 'tp-dark-orange';
+  s.textContent = `
+    body, .bg-slate-50, .bg-slate-100 { background-color: #0B1120 !important; color: #F8FAFC !important; }
+    .bg-white { background-color: #1E293B !important; border-color: #334155 !important; color: #F8FAFC !important; }
+    .text-slate-900, .text-slate-800, .text-slate-700 { color: #F1F5F9 !important; }
+    .text-slate-600, .text-slate-500 { color: #94A3B8 !important; }
+    .bg-\\[\\#172B4D\\], .bg-blue-600 { background-color: #F97316 !important; color: #0B1120 !important; font-weight: 800 !important; }
+    .text-\\[\\#172B4D\\] { color: #F97316 !important; }
+    input, select, textarea { background-color: #0F172A !important; color: #FFFFFF !important; border-color: #334155 !important; }
+  `;
+  document.head.appendChild(s);
+}
+
 
 const STAGES = ['Request Received', 'Confirmed & Scheduled', 'Tech On-Site', 'Report Ready'];
 
@@ -363,7 +378,8 @@ function PortalApp() {
           h('label', { className: 'flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-6 cursor-pointer hover:bg-slate-50' },
             h(Camera, { className: 'w-7 h-7 text-slate-500 mb-1.5' }),
             h('span', { className: 'text-sm font-bold text-slate-700' }, 'Capture or Upload Step Photo'),
-            h('input', { type: 'file', accept: 'image/*', capture: 'environment', className: 'hidden', onChange: (e) => uploadStepPhoto(e, currentStep.key, currentStep.title, currentStep.compass) })
+            h('input', { type: 'file', accept: 'image/*', multiple: true,
+ capture: 'environment', className: 'hidden', onChange: (e) => uploadStepPhoto(e, currentStep.key, currentStep.title, currentStep.compass) })
           ),
           stepPhotos.length > 0 && h('div', { className: 'grid grid-cols-2 sm:grid-cols-4 gap-2' },
             stepPhotos.map((p) => h('img', { key: p.id, src: p.storage_url, alt: p.label, className: 'w-full h-24 object-cover rounded-lg border' }))
@@ -378,7 +394,8 @@ function PortalApp() {
           ),
           h('div', { className: 'flex items-center justify-between pt-2' },
             h('button', { type: 'button', disabled: stepIdx === 0, onClick: () => setStepIdx((i) => Math.max(0, i - 1)), className: 'inline-flex items-center gap-1 px-4 py-2 rounded-lg border border-slate-300 text-sm font-semibold disabled:opacity-40' }, h(ArrowLeft, { className: 'w-4 h-4' }), ' Previous'),
-            h('button', { type: 'button', disabled: stepIdx === TECH_STEPS.length - 1, onClick: () => setStepIdx((i) => Math.min(TECH_STEPS.length - 1, i + 1)), className: 'inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold disabled:opacity-40' }, 'Next Step ', h(ArrowRight, { className: 'w-4 h-4' }))
+            h('button', { type: 'button', disabled: stepIdx === TECH_STEPS.length - 1 || (['north','east','south','west'].includes(currentStep.key) && stepPhotos.length < 8)
+, onClick: () => setStepIdx((i) => Math.min(TECH_STEPS.length - 1, i + 1)), className: 'inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold disabled:opacity-40' }, 'Next Step ', h(ArrowRight, { className: 'w-4 h-4' }))
           )
         ),
                 h('div', { className: 'bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4' },
