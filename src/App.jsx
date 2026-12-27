@@ -616,6 +616,8 @@ export default function App() {
   const currentStep = INSPECTION_STEPS[activeStepIndex];
 
   const Box = "div";
+  const Header = "header";
+  const Form = "form";
 
   const Main = "main";
 
