@@ -1,3 +1,7 @@
+window.onerror = (msg, src, line) => {
+  document.body.innerHTML = `<div style="padding:20px;color:#ff4444;background:#111;font-family:monospace">ERROR on line ${line}: ${msg}</div>`;
+};
+
 import React, { useState, useEffect } from "react";
 import { createClient } from "@supabase/supabase-js";
 
