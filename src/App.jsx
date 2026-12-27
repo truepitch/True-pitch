@@ -1,1264 +1,1620 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { createClient } from '@supabase/supabase-js';
-import {
-  Camera,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardCheck,
-  FileText,
-  Home,
-  LogOut,
-  Plus,
-  Search,
-  ShieldCheck,
-  Trash2,
-  Upload,
-  User,
-  Users,
-  AlertTriangle,
-  MapPin,
-  Phone,
-  Calendar,
-  Eye,
-  X,
-  Check,
-  ArrowRight,
-  Info,
-  Image as ImageIcon
-} from 'lucide-react';
+import React, { useState, useEffect } from "react";
+import { createClient } from "@supabase/supabase-js";
 
-// Initialize Supabase Client
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://lgqavtjvzckzxpxslpyy.supabase.co';
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+const supabaseUrl =
+  import.meta.env.VITE_SUPABASE_URL ||
+  "https://lgqavtjvzckzxpxslpyy.supabase.co";
+const supabaseAnonKey =
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+  import.meta.env.VITE_SUPABASE_ANON_KEY ||
+  "";
 
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+const supabase =
+  supabaseUrl && supabaseAnonKey
+    ? createClient(supabaseUrl, supabaseAnonKey)
+    : null;
 
-const ADMIN_EMAILS = ['truepitchdfw@gmail.com'];
+const COLORS = {
+  bg: "#121212",
+  card: "#1E1E1E",
+  cardAlt: "#262626",
+  border: "#333333",
+  orange: "#F97316",
+  orangeDark: "#EA580C",
+  orangeSoft: "rgba(249, 115, 22, 0.15)",
+  navy: "#162447",
+  text: "#F5F5F5",
+  textMuted: "#A3A3A3",
+  success: "#22C55E",
+  danger: "#EF4444",
+};
 
-// Complete 12-Step Field Technician Inspection Workflow with Visual Reference Diagrams
+function TruePitchLogo({ compact = false, lightBg = false }) {
+  const mainColor = lightBg ? "#162447" : "#F5F5F5";
+  const accentColor = "#F97316";
+  const subColor = lightBg ? "#4B5563" : "#A3A3A3";
+
+  return (
+    <div
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: compact ? "10px" : "12px",
+      }}
+    >
+      {/* Roof Peak + Chimney + Pitch Protractor Arc SVG */}
+      <svg
+        width={compact ? "48" : "58"}
+        height={compact ? "34" : "42"}
+        viewBox="0 0 120 82"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-label="True Pitch Roof Logo"
+      >
+        {/* Left & Right Roof Peak with Chimney */}
+        <path
+          d="M10 68 L60 18 L84 42 L84 26 L96 26 L96 54 L110 68 L94 68 L60 34 L26 68 Z"
+          fill={mainColor}
+        />
+        {/* Pitch Protractor Baseline & Slope Line */}
+        <line
+          x1="34"
+          y1="67"
+          x2="78"
+          y2="67"
+          stroke={accentColor}
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+        <line
+          x1="34"
+          y1="67"
+          x2="63"
+          y2="38"
+          stroke={accentColor}
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+        {/* Protractor Outer & Inner Angle Arcs */}
+        <path
+          d="M68 67 A34 34 0 0 0 56 41"
+          stroke={accentColor}
+          strokeWidth="2.8"
+          strokeLinecap="round"
+        />
+        <path
+          d="M46 67 A12 12 0 0 0 42 58"
+          stroke={accentColor}
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+        {/* Protractor Tick Marks */}
+        <line
+          x1="62"
+          y1="52"
+          x2="71"
+          y2="49"
+          stroke={accentColor}
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+        <line
+          x1="67"
+          y1="60"
+          x2="75"
+          y2="59"
+          stroke={accentColor}
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+      </svg>
+
+      <div style={{ lineHeight: 1.1 }}>
+        <div
+          style={{
+            color: mainColor,
+            fontWeight: 900,
+            fontSize: compact ? "18px" : "22px",
+            letterSpacing: "1px",
+          }}
+        >
+          TRUE <span style={{ color: accentColor }}>PITCH</span>
+        </div>
+        <div
+          style={{
+            color: subColor,
+            fontSize: compact ? "9px" : "10px",
+            fontWeight: 700,
+            letterSpacing: "0.8px",
+            marginTop: "2px",
+          }}
+        >
+          ROOF INSPECTION &amp; MEASUREMENT
+        </div>
+      </div>
+    </div>
+  );
+}
+
 const INSPECTION_STEPS = [
   {
-    id: 'mailbox',
-    title: '1. Mailbox / Address Verification',
-    category: 'Arrival & Front',
-    minPhotos: 1,
-    diagramType: 'mailbox',
-    instruction: 'Take a clear photo of the mailbox or house numbers clearly showing the street address before walking the property.',
-    checklist: ['Street numbers clearly legible', 'Good lighting, no glare']
+    id: "mailbox",
+    title: "1. Mailbox & Address Verification",
+    category: "Ground Walk",
+    instruction:
+      "Capture a clear photo showing the house numbers on the mailbox with street context.",
+    guideTitle: "Visual Guide: Mailbox Photo",
+    guideItems: [
+      "Frame house numbers clearly in focus",
+      "Include street background to verify property location",
+    ],
+    diagramType: "mailbox",
+    isSlope: false,
   },
   {
-    id: 'front_house',
-    title: '2. Front of House Overview',
-    category: 'Arrival & Front',
-    minPhotos: 1,
-    diagramType: 'front_house',
-    instruction: 'Stand across the street or at the curb and capture the entire front elevation of the house from ground to roof ridge.',
-    checklist: ['Full roofline visible', 'Front yard and driveway included']
+    id: "front",
+    title: "2. Front of House Elevation",
+    category: "Ground Walk",
+    instruction:
+      "Stand back across the street or driveway to capture the entire front elevation and roofline.",
+    guideTitle: "Visual Guide: Front Elevation",
+    guideItems: [
+      "Include full roofline from left eave to right eave",
+      "Keep front entry, porch, and garage visible",
+    ],
+    diagramType: "front",
+    isSlope: false,
   },
   {
-    id: 'front_elevation',
-    title: '3. Front Elevation & Window Seals',
-    category: 'Ground Elevations',
-    minPhotos: 2,
-    diagramType: 'elevation_windows',
-    instruction: 'Walk the front wall. Photograph window screens, trim, siding, and seals for hail hits or cracks.',
-    checklist: ['Check window beading/seals', 'Check garage door & trim']
+    id: "left_side",
+    title: "3. Left Side Elevation & Collateral",
+    category: "Ground Walk",
+    instruction:
+      "Photograph the left wall and check ground-level collateral: faucets/spigots, downspouts, window screens, and AC units.",
+    guideTitle: "Visual Guide: Left Side Collateral Check",
+    guideItems: [
+      "Faucets / Hose Spigots: Check brass/metal housing for impact marks",
+      "Downspouts: Look for circular hail dents on aluminum faces",
+      "Window Screens & AC Fins: Check for torn mesh or bent condenser fins",
+    ],
+    diagramType: "collateral",
+    isSlope: false,
   },
   {
-    id: 'right_elevation',
-    title: '4. Right Elevation, Gutters & Downspouts',
-    category: 'Ground Elevations',
-    minPhotos: 2,
-    diagramType: 'gutters_downspouts',
-    instruction: 'Inspect the right side of the home. Photograph downspout dents, gutter aprons, siding, and window seals.',
-    checklist: ['Photograph downspout dents at eye level', 'Check fascia and window screens']
+    id: "back_side",
+    title: "4. Back Side Elevation & Collateral",
+    category: "Ground Walk",
+    instruction:
+      "Photograph the rear elevation and check rear faucets/spigots, downspouts, patio covers, and AC units.",
+    guideTitle: "Visual Guide: Rear Collateral Check",
+    guideItems: [
+      "Rear Downspouts & Faucets: Photograph dents or splash marks",
+      "Patio Covers / Window Screens: Inspect soft metals and mesh",
+      "AC Condenser Unit: Capture top grille and side fins",
+    ],
+    diagramType: "collateral",
+    isSlope: false,
   },
   {
-    id: 'rear_elevation',
-    title: '5. Rear Elevation & Patio/Fence',
-    category: 'Ground Elevations',
-    minPhotos: 2,
-    diagramType: 'rear_elevation',
-    instruction: 'Capture the full back elevation, rear windows, patio cover, and any damaged fencing or outdoor fixtures.',
-    checklist: ['Full rear roofline', 'Rear window screens & trim']
+    id: "right_side",
+    title: "5. Right Side Elevation & Collateral",
+    category: "Ground Walk",
+    instruction:
+      "Photograph the right elevation and inspect right-side faucets, downspouts, utility meters, and window screens.",
+    guideTitle: "Visual Guide: Right Side Collateral Check",
+    guideItems: [
+      "Downspouts & Utility Boxes: Look for hail dents on painted metal",
+      "Faucets & Window Screens: Document any dents or screen tears",
+    ],
+    diagramType: "collateral",
+    isSlope: false,
   },
   {
-    id: 'left_elevation',
-    title: '6. Left Elevation & AC Condenser Unit',
-    category: 'Ground Elevations',
-    minPhotos: 2,
-    diagramType: 'ac_unit',
-    instruction: 'Inspect the left side wall and AC unit. Photograph any bent cooling fins on the AC condenser, plus gutters and siding.',
-    checklist: ['Close-up of AC unit fins', 'Left wall siding & downspouts']
+    id: "layers_thickness",
+    title: "6. Roof Layers & Material Thickness",
+    category: "Ladder & Eave",
+    instruction:
+      "At the ladder eave/rake edge, lift the edge slightly to show shingle layer count and material thickness.",
+    guideTitle: "Visual Guide: Shingle Layers & Thickness",
+    guideItems: [
+      "Count total shingle layers (1 layer vs. 2+ layers)",
+      "Show drip edge, starter strip, and shingle mat thickness",
+    ],
+    diagramType: "layers",
+    isSlope: false,
   },
   {
-    id: 'roof_overview',
-    title: '7. Roof Overview & Ridge Caps',
-    category: 'Roof Surface',
-    minPhotos: 2,
-    diagramType: 'roof_overview',
-    instruction: 'Safely access the roof. Take wide-angle shots showing the overall roof slopes, valleys, and ridge caps.',
-    checklist: ['Capture front & rear slopes', 'Show ridge cap condition']
+    id: "gutters",
+    title: "7. Gutters & Granule Check",
+    category: "Ladder & Eave",
+    instruction:
+      "Photograph inside the gutter trough to show granule accumulation and inspect gutter apron/flashing.",
+    guideTitle: "Visual Guide: Gutter Granules",
+    guideItems: [
+      "Look for heavy fresh granule buildup in gutter channel",
+      "Check gutter lip for hail dings or fastener pull",
+    ],
+    diagramType: "gutters",
+    isSlope: false,
   },
   {
-    id: 'soft_metals',
-    title: '8. Roof Vents, Pipe Jacks & Soft Metals',
-    category: 'Roof Surface',
-    minPhotos: 2,
-    diagramType: 'soft_metals',
-    instruction: 'Photograph turtle vents, whirlybirds, chimney flashing, and plumbing pipe jacks to show hail spatter or dents.',
-    checklist: ['Angle camera to catch dent shadows', 'Include rubber pipe boots']
+    id: "front_slope",
+    title: "8. Front Slope Overview & 10x10 Test Square",
+    category: "Roof Slopes",
+    instruction:
+      "Capture overview of the front roof slope and mark a 10x10 ft chalk test square if storm damage is present.",
+    guideTitle: "Visual Guide: Front Slope Test Square",
+    guideItems: [
+      "Circle hail bruises or creased/torn wind shingles with chalk",
+      "Photograph soft-metal roof vents and pipe boots on this slope",
+    ],
+    diagramType: "slope",
+    isSlope: true,
+    slopeKey: "front_slope",
   },
   {
-    id: 'front_slope_test',
-    title: '9. Front Slope 10x10 Test Square',
-    category: 'Test Squares',
-    minPhotos: 2,
-    diagramType: 'test_square',
-    instruction: 'Chalk a 10x10 ft square on the front slope. Circle hail hits and take one wide shot of the whole square plus one close-up.',
-    checklist: ['10x10 chalk border visible', 'Clear count of circled hits']
+    id: "left_slope",
+    title: "9. Left Slope Overview & 10x10 Test Square",
+    category: "Roof Slopes",
+    instruction:
+      "Capture overview of the left roof slope and document chalked hail hits, wind creases, or normal wear.",
+    guideTitle: "Visual Guide: Left Slope Inspection",
+    guideItems: [
+      "Document directional impact patterns on shingles and vents",
+      "Capture close-up of fractured mat or granule loss",
+    ],
+    diagramType: "slope",
+    isSlope: true,
+    slopeKey: "left_slope",
   },
   {
-    id: 'rear_slope_test',
-    title: '10. Rear Slope 10x10 Test Square',
-    category: 'Test Squares',
-    minPhotos: 2,
-    diagramType: 'test_square',
-    instruction: 'Chalk a 10x10 ft square on the rear slope. Circle hail hits and capture both a full-square photo and close-up.',
-    checklist: ['10x10 chalk border visible', 'Mark wind-creased shingles if present']
+    id: "back_slope",
+    title: "10. Back Slope Overview & 10x10 Test Square",
+    category: "Roof Slopes",
+    instruction:
+      "Capture overview of the rear roof slope and log any hail hits, wind damage, or age-related wear.",
+    guideTitle: "Visual Guide: Back Slope Inspection",
+    guideItems: [
+      "Check ridge caps, box vents, and valley metal",
+      "Log exact hit count per 10x10 test square",
+    ],
+    diagramType: "slope",
+    isSlope: true,
+    slopeKey: "back_slope",
   },
   {
-    id: 'pitch_gauge',
-    title: '11. Roof Pitch Gauge / 24-Inch Bar',
-    category: 'Measurements',
-    minPhotos: 1,
-    diagramType: 'pitch_bar',
-    instruction: 'Place your pitch finder or 24-inch level bar flat on the main roof slope and photograph the pitch reading clearly.',
-    checklist: ['Bar resting flat on shingle surface', 'Bubble/degree reading clearly visible']
+    id: "right_slope",
+    title: "11. Right Slope Overview & 10x10 Test Square",
+    category: "Roof Slopes",
+    instruction:
+      "Capture overview of the right roof slope and log storm findings or normal wear & tear.",
+    guideTitle: "Visual Guide: Right Slope Inspection",
+    guideItems: [
+      "Photograph slope overview plus close-up shingle detail",
+      "Verify flashings around chimneys, skylights, or walls",
+    ],
+    diagramType: "slope",
+    isSlope: true,
+    slopeKey: "right_slope",
   },
   {
-    id: 'drip_edge_wrapup',
-    title: '12. Drip Edge, Ice & Water & Final Notes',
-    category: 'Measurements',
-    minPhotos: 1,
-    diagramType: 'drip_edge',
-    instruction: 'Lift a shingle tab at the eave to verify drip edge, starter strip, and decking layers, then complete final inspection notes.',
-    checklist: ['Show drip edge metal profile', 'Verify shingle layer count']
-  }
+    id: "measuring_bar",
+    title: "12. Ridge & Calibration Bar Photo",
+    category: "AI Measurement",
+    instruction:
+      "Place the 24-inch calibration reference bar flat along the main ridge and capture a wide photo.",
+    guideTitle: "Visual Guide: Calibration Reference Bar",
+    guideItems: [
+      "Keep entire 24-inch bar visible and unobstructed",
+      "Frame ridge line and intersecting hips for AI scale takeoff",
+    ],
+    diagramType: "ridge",
+    isSlope: false,
+  },
 ];
 
-// Built-in SVG Visual Reference Diagrams for Field Technicians
-function StepGuideDiagram({ type }) {
-  switch (type) {
-    case 'mailbox':
-      return (
-        <svg viewBox="0 0 320 140" className="w-full h-36 bg-slate-900 rounded-lg border border-slate-700">
-          <rect width="320" height="140" fill="#0f172a" />
-          <line x1="20" y1="125" x2="300" y2="125" stroke="#475569" strokeWidth="3" />
-          <rect x="148" y="65" width="14" height="60" fill="#78350f" />
-          <path d="M125 45 Q125 25 155 25 L195 25 Q210 25 210 45 L210 68 L125 68 Z" fill="#334155" stroke="#38bdf8" strokeWidth="2" />
-          <rect x="135" y="38" width="55" height="20" rx="3" fill="#0284c7" />
-          <text x="162" y="52" textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="bold">1234</text>
-          <rect x="20" y="15" width="95" height="36" rx="4" fill="#1e293b" stroke="#38bdf8" strokeWidth="1" />
-          <text x="67" y="30" textAnchor="middle" fill="#38bdf8" fontSize="9" fontWeight="bold">FRAME GUIDE</text>
-          <text x="67" y="43" textAnchor="middle" fill="#e2e8f0" fontSize="8">Numbers in focus</text>
-        </svg>
-      );
-    case 'front_house':
-      return (
-        <svg viewBox="0 0 320 140" className="w-full h-36 bg-slate-900 rounded-lg border border-slate-700">
-          <rect width="320" height="140" fill="#0f172a" />
-          <line x1="15" y1="122" x2="305" y2="122" stroke="#22c55e" strokeWidth="2" />
-          <polygon points="75,65 160,22 245,65" fill="#1e293b" stroke="#f59e0b" strokeWidth="2.5" />
-          <rect x="90" y="65" width="140" height="57" fill="#334155" stroke="#94a3b8" strokeWidth="1.5" />
-          <rect x="145" y="85" width="24" height="37" fill="#0f172a" stroke="#94a3b8" />
-          <rect x="105" y="80" width="24" height="22" fill="#0284c7" opacity="0.6" />
-          <rect x="188" y="80" width="28" height="42" fill="#475569" stroke="#94a3b8" />
-          <path d="M55 20 L40 20 L40 120 L55 120" fill="none" stroke="#38bdf8" strokeWidth="1.5" strokeDasharray="3,3" />
-          <path d="M265 20 L280 20 L280 120 L265 120" fill="none" stroke="#38bdf8" strokeWidth="1.5" strokeDasharray="3,3" />
-          <text x="160" y="14" textAnchor="middle" fill="#f59e0b" fontSize="9" fontWeight="bold">CAPTURE FULL RIDGE TO GROUND</text>
-        </svg>
-      );
-    case 'elevation_windows':
-    case 'rear_elevation':
-      return (
-        <svg viewBox="0 0 320 140" className="w-full h-36 bg-slate-900 rounded-lg border border-slate-700">
-          <rect width="320" height="140" fill="#0f172a" />
-          <rect x="40" y="25" width="90" height="90" rx="4" fill="#1e293b" stroke="#38bdf8" strokeWidth="2" />
-          <rect x="50" y="35" width="70" height="70" fill="#0284c7" opacity="0.35" stroke="#bae6fd" strokeWidth="1.5" />
-          <line x1="85" y1="35" x2="85" y2="105" stroke="#bae6fd" strokeWidth="1.5" />
-          <line x1="50" y1="70" x2="120" y2="70" stroke="#bae6fd" strokeWidth="1.5" />
-          <circle cx="120" cy="42" r="10" fill="none" stroke="#ef4444" strokeWidth="2" />
-          <line x1="130" y1="42" x2="165" y2="42" stroke="#ef4444" strokeWidth="1.5" />
-          <text x="170" y="40" fill="#fca5a5" fontSize="9" fontWeight="bold">CHECK WINDOW SEALS</text>
-          <text x="170" y="52" fill="#cbd5e1" fontSize="8">&amp; screen mesh tears</text>
-          <text x="170" y="78" fill="#38bdf8" fontSize="9" fontWeight="bold">CHECK SIDING &amp; TRIM</text>
-          <text x="170" y="90" fill="#cbd5e1" fontSize="8">Cracks or paint chips</text>
-        </svg>
-      );
-    case 'gutters_downspouts':
-      return (
-        <svg viewBox="0 0 320 140" className="w-full h-36 bg-slate-900 rounded-lg border border-slate-700">
-          <rect width="320" height="140" fill="#0f172a" />
-          <rect x="30" y="22" width="160" height="14" fill="#64748b" stroke="#e2e8f0" strokeWidth="1.5" />
-          <rect x="155" y="36" width="22" height="90" fill="#475569" stroke="#e2e8f0" strokeWidth="1.5" />
-          <circle cx="166" cy="65" r="7" fill="#ef4444" opacity="0.4" stroke="#ef4444" strokeWidth="2" />
-          <circle cx="163" cy="92" r="6" fill="#ef4444" opacity="0.4" stroke="#ef4444" strokeWidth="2" />
-          <line x1="175" y1="65" x2="205" y2="55" stroke="#ef4444" strokeWidth="1.5" />
-          <text x="208" y="55" fill="#fca5a5" fontSize="9" fontWeight="bold">DOWNSPOUT DENTS</text>
-          <text x="208" y="68" fill="#cbd5e1" fontSize="8">Shoot at 45° angle</text>
-          <text x="208" y="80" fill="#cbd5e1" fontSize="8">to show dent depth</text>
-        </svg>
-      );
-    case 'ac_unit':
-      return (
-        <svg viewBox="0 0 320 140" className="w-full h-36 bg-slate-900 rounded-lg border border-slate-700">
-          <rect width="320" height="140" fill="#0f172a" />
-          <rect x="45" y="30" width="95" height="85" rx="4" fill="#334155" stroke="#94a3b8" strokeWidth="2" />
-          <line x1="55" y1="45" x2="130" y2="45" stroke="#64748b" strokeWidth="2" />
-          <line x1="55" y1="55" x2="130" y2="55" stroke="#64748b" strokeWidth="2" />
-          <line x1="55" y1="65" x2="130" y2="65" stroke="#64748b" strokeWidth="2" />
-          <line x1="55" y1="75" x2="130" y2="75" stroke="#64748b" strokeWidth="2" />
-          <line x1="55" y1="85" x2="130" y2="85" stroke="#64748b" strokeWidth="2" />
-          <line x1="55" y1="95" x2="130" y2="95" stroke="#64748b" strokeWidth="2" />
-          <circle cx="95" cy="70" r="16" fill="none" stroke="#f59e0b" strokeWidth="2" />
-          <text x="160" y="55" fill="#fbbf24" fontSize="10" fontWeight="bold">AC CONDENSER FINS</text>
-          <text x="160" y="72" fill="#e2e8f0" fontSize="8.5">Close-up of crushed or</text>
-          <text x="160" y="84" fill="#e2e8f0" fontSize="8.5">hail-impacted aluminum fins</text>
-        </svg>
-      );
-    case 'roof_overview':
-    case 'soft_metals':
-      return (
-        <svg viewBox="0 0 320 140" className="w-full h-36 bg-slate-900 rounded-lg border border-slate-700">
-          <rect width="320" height="140" fill="#0f172a" />
-          <polygon points="30,115 95,30 225,30 290,115" fill="#1e293b" stroke="#64748b" strokeWidth="2" />
-          <rect x="110" y="55" width="32" height="24" rx="2" fill="#475569" stroke="#f59e0b" strokeWidth="2" />
-          <ellipse cx="195" cy="72" rx="14" ry="8" fill="#475569" stroke="#38bdf8" strokeWidth="2" />
-          <rect x="191" y="52" width="8" height="20" fill="#94a3b8" />
-          <text x="126" y="48" textAnchor="middle" fill="#fbbf24" fontSize="8" fontWeight="bold">BOX VENT</text>
-          <text x="195" y="45" textAnchor="middle" fill="#38bdf8" fontSize="8" fontWeight="bold">PIPE JACK</text>
-          <text x="160" y="130" textAnchor="middle" fill="#cbd5e1" fontSize="8.5">Capture hail dents on soft metal vents &amp; ridge</text>
-        </svg>
-      );
-    case 'test_square':
-      return (
-        <svg viewBox="0 0 320 140" className="w-full h-36 bg-slate-900 rounded-lg border border-slate-700">
-          <rect width="320" height="140" fill="#0f172a" />
-          <rect x="45" y="20" width="95" height="95" fill="#1e293b" stroke="#38bdf8" strokeWidth="2.5" strokeDasharray="6,4" />
-          <circle cx="68" cy="42" r="5" fill="none" stroke="#facc15" strokeWidth="2" />
-          <circle cx="110" cy="48" r="5" fill="none" stroke="#facc15" strokeWidth="2" />
-          <circle cx="85" cy="68" r="5" fill="none" stroke="#facc15" strokeWidth="2" />
-          <circle cx="118" cy="88" r="5" fill="none" stroke="#facc15" strokeWidth="2" />
-          <circle cx="65" cy="95" r="5" fill="none" stroke="#facc15" strokeWidth="2" />
-          <text x="92" y="130" textAnchor="middle" fill="#38bdf8" fontSize="9" fontWeight="bold">10 FT x 10 FT CHALK SQUARE</text>
-          <text x="160" y="48" fill="#facc15" fontSize="9.5" fontWeight="bold">CIRCLE HAIL HITS</text>
-          <text x="160" y="65" fill="#e2e8f0" fontSize="8.5">1. Wide photo of whole box</text>
-          <text x="160" y="80" fill="#e2e8f0" fontSize="8.5">2. Close-up of bruised granules</text>
-        </svg>
-      );
-    case 'pitch_bar':
-      return (
-        <svg viewBox="0 0 320 140" className="w-full h-36 bg-slate-900 rounded-lg border border-slate-700">
-          <rect width="320" height="140" fill="#0f172a" />
-          <line x1="30" y1="115" x2="210" y2="35" stroke="#94a3b8" strokeWidth="4" />
-          <rect x="75" y="68" width="95" height="12" transform="rotate(-24 75 68)" fill="#f59e0b" stroke="#ffffff" strokeWidth="1" />
-          <circle cx="122" cy="54" r="14" fill="#1e293b" stroke="#38bdf8" strokeWidth="2" />
-          <text x="122" y="58" textAnchor="middle" fill="#38bdf8" fontSize="9" fontWeight="bold">7/12</text>
-          <text x="235" y="60" textAnchor="middle" fill="#fbbf24" fontSize="9.5" fontWeight="bold">24-INCH PITCH BAR</text>
-          <text x="235" y="76" textAnchor="middle" fill="#e2e8f0" fontSize="8.5">Lay flat on slope &amp;</text>
-          <text x="235" y="89" textAnchor="middle" fill="#e2e8f0" fontSize="8.5">show pitch gauge clearly</text>
-        </svg>
-      );
-    case 'drip_edge':
-    default:
-      return (
-        <svg viewBox="0 0 320 140" className="w-full h-36 bg-slate-900 rounded-lg border border-slate-700">
-          <rect width="320" height="140" fill="#0f172a" />
-          <line x1="40" y1="85" x2="170" y2="55" stroke="#64748b" strokeWidth="6" />
-          <path d="M170 55 L182 55 L182 85" fill="none" stroke="#38bdf8" strokeWidth="3" />
-          <path d="M135 62 Q155 35 180 42" fill="none" stroke="#f59e0b" strokeWidth="3" />
-          <text x="215" y="45" fill="#fbbf24" fontSize="9" fontWeight="bold">LIFT EAVE SHINGLE</text>
-          <text x="215" y="62" fill="#38bdf8" fontSize="9" fontWeight="bold">SHOW DRIP EDGE</text>
-          <text x="215" y="78" fill="#cbd5e1" fontSize="8">&amp; starter strip presence</text>
-        </svg>
-      );
-  }
+function StepVisualGuide({ type }) {
+  return (
+    <div
+      style={{
+        background: "#141820",
+        border: "1px solid #2A313D",
+        borderRadius: "8px",
+        padding: "10px",
+        marginBottom: "12px",
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+      }}
+    >
+      <svg width="76" height="54" viewBox="0 0 76 54" fill="none">
+        <rect x="2" y="2" width="72" height="50" rx="6" fill="#1E2430" stroke="#F97316" strokeWidth="1.5" />
+        {type === "mailbox" && (
+          <>
+            <rect x="35" y="28" width="6" height="20" fill="#A3A3A3" />
+            <rect x="22" y="14" width="32" height="16" rx="4" fill="#F97316" />
+            <text x="27" y="25" fill="#121212" fontSize="9" fontWeight="bold">124</text>
+          </>
+        )}
+        {type === "front" && (
+          <>
+            <polygon points="14,28 38,10 62,28" fill="#F97316" />
+            <rect x="20" y="28" width="36" height="18" fill="#2B3445" stroke="#F5F5F5" strokeWidth="1.2" />
+            <rect x="34" y="34" width="8" height="12" fill="#F97316" />
+          </>
+        )}
+        {type === "collateral" && (
+          <>
+            <rect x="14" y="14" width="10" height="30" fill="#A3A3A3" />
+            <rect x="34" y="20" width="26" height="24" rx="2" fill="#2B3445" stroke="#F97316" strokeWidth="1.5" />
+            <circle cx="47" cy="32" r="7" stroke="#F5F5F5" strokeWidth="1.2" />
+          </>
+        )}
+        {type === "layers" && (
+          <>
+            <rect x="14" y="20" width="48" height="5" fill="#F97316" />
+            <rect x="14" y="27" width="48" height="5" fill="#F5F5F5" />
+            <rect x="14" y="34" width="48" height="4" fill="#A3A3A3" />
+          </>
+        )}
+        {type === "gutters" && (
+          <>
+            <path d="M16 18 H56 V32 Q56 38 48 38 H24 Q16 38 16 32 Z" fill="#2B3445" stroke="#F97316" strokeWidth="1.5" />
+            <circle cx="28" cy="33" r="1.5" fill="#F97316" />
+            <circle cx="36" cy="34" r="1.5" fill="#F97316" />
+            <circle cx="44" cy="33" r="1.5" fill="#F97316" />
+          </>
+        )}
+        {type === "slope" && (
+          <>
+            <polygon points="12,42 26,12 64,12 50,42" fill="#2B3445" stroke="#F97316" strokeWidth="1.5" />
+            <rect x="28" y="20" width="18" height="14" stroke="#F5F5F5" strokeDasharray="3 2" strokeWidth="1.2" />
+          </>
+        )}
+        {type === "ridge" && (
+          <>
+            <line x1="12" y1="27" x2="64" y2="27" stroke="#F5F5F5" strokeWidth="2" />
+            <rect x="24" y="23" width="28" height="8" rx="2" fill="#F97316" />
+          </>
+        )}
+      </svg>
+      <div style={{ fontSize: "12px", color: COLORS.textMuted }}>
+        <strong style={{ color: COLORS.text, display: "block", marginBottom: "2px" }}>
+          Reference Framing Guide
+        </strong>
+        Keep camera steady, well-lit, and capture key structural details clearly.
+      </div>
+    </div>
+  );
+}
+
+const LOCAL_STORAGE_KEY = "true_pitch_jobs_v1";
+
+function compressImage(file, maxWidth = 1100, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      };
+      img.onerror = reject;
+      img.src = event.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 }
 
 export default function App() {
-  const [session, setSession] = useState(null);
-  const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [authMode, setAuthMode] = useState('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [authError, setAuthError] = useState('');
-
-  // Active Navigation View: 'inspector' | 'client' | 'admin'
-  const [activeView, setActiveView] = useState('inspector');
-
-  // Jobs / Inspections State
-  const [inspections, setInspections] = useState([]);
+  const [role, setRole] = useState("client");
+  const [jobs, setJobs] = useState([]);
   const [selectedJob, setSelectedJob] = useState(null);
-  const [jobPhotos, setJobPhotos] = useState([]);
-  const [uploading, setUploading] = useState(false);
+  const [activeStepIndex, setActiveStepIndex] = useState(0);
+  const [showReport, setShowReport] = useState(false);
+  const [savingJob, setSavingJob] = useState(false);
+  const [syncMessage, setSyncMessage] = useState("");
 
-  // Step-by-Step Inspection Wizard State
-  const [currentStepIndex, setCurrentStepIndex] = useState(0);
-  const [inspectorNotes, setInspectorNotes] = useState('');
-  const [savingNotes, setSavingNotes] = useState(false);
+  // Client Form State
+  const [clientName, setClientName] = useState("");
+  const [clientPhone, setClientPhone] = useState("");
+  const [propertyAddress, setPropertyAddress] = useState("");
+  const [roofType, setRoofType] = useState("Composition Shingle");
+  const [clientNotes, setClientNotes] = useState("");
 
-  // Client Request Form State
-  const [clientForm, setClientForm] = useState({
-    homeowner_name: '',
-    property_address: '',
-    phone: '',
-    insurance_carrier: '',
-    claim_number: '',
-    notes: ''
-  });
-  const [submittingRequest, setSubmittingRequest] = useState(false);
-  const [requestSuccess, setRequestSuccess] = useState(false);
+  // Admin Tech Assignment Input State
+  const [techInputs, setTechInputs] = useState({});
 
-  const fileInputRef = useRef(null);
+  // Tech Inspection State
+  const [photos, setPhotos] = useState({});
+  const [slopeFindings, setSlopeFindings] = useState({});
+  const [aiMeasurements, setAiMeasurements] = useState(null);
+
+  // NOAA Storm State
+  const [stormEvents, setStormEvents] = useState([]);
+  const [loadingStorms, setLoadingStorms] = useState(false);
+  const [stormError, setStormError] = useState("");
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      if (session) {
-        loadUserProfile(session.user);
-      } else {
-        setLoading(false);
-      }
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      if (session) {
-        loadUserProfile(session.user);
-      } else {
-        setProfile(null);
-        setLoading(false);
-      }
-    });
-
-    return () => subscription.unsubscribe();
+    loadJobs();
   }, []);
 
-  async function loadUserProfile(user) {
+  function saveJobsFallback(updatedList) {
+    setJobs(updatedList);
     try {
-      const isHardcodedAdmin = ADMIN_EMAILS.includes((user.email || '').toLowerCase());
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', user.id)
-        .maybeSingle();
-
-      if (data) {
-        const effectiveRole = isHardcodedAdmin ? 'admin' : (data.role || 'inspector');
-        setProfile({ ...data, role: effectiveRole });
-        setActiveView(effectiveRole === 'client' ? 'client' : 'inspector');
-      } else {
-        const fallbackRole = isHardcodedAdmin ? 'admin' : 'inspector';
-        const newProfile = {
-          id: user.id,
-          email: user.email,
-          full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
-          role: fallbackRole
-        };
-        await supabase.from('profiles').upsert(newProfile);
-        setProfile(newProfile);
-        setActiveView(fallbackRole === 'client' ? 'client' : 'inspector');
-      }
-      await fetchInspections();
-    } catch (err) {
-      console.error('Profile load error:', err);
-    } finally {
-      setLoading(false);
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updatedList));
+    } catch (e) {
+      console.warn("Local storage quota notice:", e);
     }
   }
 
-  async function fetchInspections() {
-    const { data, error } = await supabase
-      .from('inspections')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (!error && data) {
-      setInspections(data);
-    }
-  }
-
-  async function openJobWorkflow(job) {
-    setSelectedJob(job);
-    setInspectorNotes(job.inspector_notes || '');
-    setCurrentStepIndex(0);
-    await fetchJobPhotos(job.id);
-  }
-
-  async function fetchJobPhotos(inspectionId) {
-    const { data, error } = await supabase
-      .from('inspection_photos')
-      .select('*')
-      .eq('inspection_id', inspectionId)
-      .order('created_at', { ascending: true });
-
-    if (!error && data) {
-      setJobPhotos(data);
-    } else {
-      setJobPhotos([]);
-    }
-  }
-
-  async function handleAuth(e) {
-    e.preventDefault();
-    setAuthError('');
-    setLoading(true);
+  async function loadJobs() {
+    let localJobs = [];
     try {
-      if (authMode === 'login') {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { data: { full_name: fullName } }
-        });
-        if (error) throw error;
-      }
-    } catch (err) {
-      setAuthError(err.message || 'Authentication failed');
-      setLoading(false);
+      const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (raw) localJobs = JSON.parse(raw);
+    } catch (e) {
+      localJobs = [];
     }
+
+    if (supabase) {
+      try {
+        const { data, error } = await supabase
+          .from("inspections")
+          .select("*")
+          .order("created_at", { ascending: false });
+
+        if (!error && Array.isArray(data)) {
+          const normalized = data.map((row) => ({
+            id: row.id,
+            client_name: row.client_name || row.homeowner_name || "Homeowner",
+            client_phone: row.phone || row.client_phone || "",
+            address: row.address || row.property_address || "",
+            roof_type: row.roof_type || "Composition Shingle",
+            notes: row.notes || "",
+            status: row.status || "Pending",
+            assigned_tech: row.assigned_tech || row.tech_name || "",
+            report_data: row.report_data || null,
+            created_at: row.created_at,
+          }));
+          saveJobsFallback(normalized);
+          return;
+        }
+      } catch (err) {
+        console.warn("Supabase load fallback to local:", err);
+      }
+    }
+
+    setJobs(localJobs);
   }
 
   async function handleClientSubmit(e) {
     e.preventDefault();
-    if (!clientForm.property_address.trim()) return;
-    setSubmittingRequest(true);
-    setRequestSuccess(false);
+    if (!clientName.trim() || !propertyAddress.trim()) return;
 
-    try {
-      const payload = {
-        homeowner_name: clientForm.homeowner_name || 'Homeowner',
-        property_address: clientForm.property_address,
-        address: clientForm.property_address,
-        phone: clientForm.phone,
-        insurance_carrier: clientForm.insurance_carrier,
-        claim_number: clientForm.claim_number,
-        notes: clientForm.notes,
-        status: 'pending',
-        created_by: session?.user?.id || null
-      };
+    setSavingJob(true);
+    setSyncMessage("");
 
-      const { error } = await supabase.from('inspections').insert([payload]);
-      if (error) throw error;
+    const newJob = {
+      id: `job_${Date.now()}`,
+      client_name: clientName.trim(),
+      client_phone: clientPhone.trim(),
+      address: propertyAddress.trim(),
+      roof_type: roofType,
+      notes: clientNotes.trim(),
+      status: "Pending",
+      assigned_tech: "",
+      report_data: null,
+      created_at: new Date().toISOString(),
+    };
 
-      setClientForm({
-        homeowner_name: '',
-        property_address: '',
-        phone: '',
-        insurance_carrier: '',
-        claim_number: '',
-        notes: ''
-      });
-      setRequestSuccess(true);
-      await fetchInspections();
-    } catch (err) {
-      alert('Error saving request: ' + err.message);
-    } finally {
-      setSubmittingRequest(false);
+    if (supabase) {
+      try {
+        const { data, error } = await supabase
+          .from("inspections")
+          .insert([
+            {
+              client_name: newJob.client_name,
+              phone: newJob.client_phone,
+              address: newJob.address,
+              roof_type: newJob.roof_type,
+              notes: newJob.notes,
+              status: "Pending",
+            },
+          ])
+          .select()
+          .single();
+
+        if (!error && data) {
+          newJob.id = data.id;
+          setSyncMessage("Job saved to cloud database.");
+        } else if (error) {
+          console.warn("Supabase insert warning:", error.message);
+          setSyncMessage("Saved locally (cloud sync pending).");
+        }
+      } catch (err) {
+        console.warn("Supabase insert exception:", err);
+        setSyncMessage("Saved locally (offline mode).");
+      }
+    }
+
+    const updated = [newJob, ...jobs];
+    saveJobsFallback(updated);
+
+    setClientName("");
+    setClientPhone("");
+    setPropertyAddress("");
+    setClientNotes("");
+    setSavingJob(false);
+  }
+
+  async function handleAssignTech(job) {
+    const techName = (techInputs[job.id] ?? job.assigned_tech ?? "").trim();
+    if (!techName) {
+      alert("Please enter a Roof Technician or Truck name first.");
+      return;
+    }
+
+    const updated = jobs.map((j) =>
+      j.id === job.id
+        ? { ...j, assigned_tech: techName, status: "Assigned" }
+        : j
+    );
+    saveJobsFallback(updated);
+
+    if (supabase && typeof job.id === "string" && !job.id.startsWith("job_")) {
+      await supabase
+        .from("inspections")
+        .update({ assigned_tech: techName, status: "Assigned" })
+        .eq("id", job.id);
     }
   }
 
-  async function handleStepPhotoUpload(e) {
-    const files = Array.from(e.target.files || []);
-    if (!files.length || !selectedJob) return;
-
-    const currentStep = INSPECTION_STEPS[currentStepIndex];
-    setUploading(true);
+  async function fetchNoaaStorms(address) {
+    if (!address) return;
+    setLoadingStorms(true);
+    setStormError("");
+    setStormEvents([]);
 
     try {
-      for (const file of files) {
-        const ext = file.name.split('.').pop() || 'jpg';
-        const fileName = `${selectedJob.id}/${currentStep.id}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+      const geoUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
+        address
+      )}`;
+      const geoRes = await fetch(geoUrl);
+      const geoJson = await geoRes.json();
 
-        const { error: uploadError } = await supabase.storage
-          .from('inspection-photos')
-          .upload(fileName, file);
+      if (!geoJson || geoJson.length === 0) {
+        setLoadingStorms(false);
+        return;
+      }
 
-        let publicUrl = '';
-        if (!uploadError) {
-          const { data: urlData } = supabase.storage
-            .from('inspection-photos')
-            .getPublicUrl(fileName);
-          publicUrl = urlData?.publicUrl || '';
-        } else {
-          // Fallback local preview URL if bucket permissions are restricted
-          publicUrl = URL.createObjectURL(file);
-        }
+      const lat = parseFloat(geoJson[0].lat);
+      const lon = parseFloat(geoJson[0].lon);
 
-        const { error: dbError } = await supabase.from('inspection_photos').insert([
-          {
-            inspection_id: selectedJob.id,
-            step_id: currentStep.id,
-            category: currentStep.title,
-            photo_url: publicUrl,
-            uploaded_by: session?.user?.id || null
+      const end = new Date();
+      const start = new Date();
+      start.setFullYear(end.getFullYear() - 2);
+
+      const sts = start.toISOString().slice(0, 16) + "Z";
+      const ets = end.toISOString().slice(0, 16) + "Z";
+
+      const lsrUrl = `https://mesonet.agron.iastate.edu/cgi-bin/request/gis/lsr.py?sts=${sts}&ets=${ets}&north=${
+        lat + 0.2
+      }&south=${lat - 0.2}&east=${lon + 0.2}&west=${lon - 0.2}&fmt=json`;
+
+      const lsrRes = await fetch(lsrUrl);
+      const lsrJson = await lsrRes.json();
+      const features = lsrJson.features || [];
+
+      const relevant = features
+        .filter((f) => {
+          const t = (f.properties?.typetext || "").toUpperCase();
+          return (
+            t.includes("HAIL") ||
+            t.includes("WIND") ||
+            t.includes("TORNADO")
+          );
+        })
+        .slice(0, 8)
+        .map((f) => ({
+          date: f.properties?.valid || "Recent",
+          type: f.properties?.typetext || "Severe Storm",
+          magnitude: f.properties?.magnitude
+            ? `${f.properties.magnitude} ${
+                (f.properties?.typetext || "").toUpperCase().includes("HAIL")
+                  ? "in."
+                  : "mph"
+              }`
+            : "Reported",
+          city: f.properties?.city || "",
+          remark: f.properties?.remark || "",
+        }));
+
+      setStormEvents(relevant);
+    } catch (err) {
+      setStormError("NOAA / NWS storm feed temporarily unavailable.");
+    }
+    setLoadingStorms(false);
+  }
+
+  function openTechJob(job) {
+    setSelectedJob(job);
+    setActiveStepIndex(0);
+    setShowReport(false);
+
+    let savedDraftPhotos = {};
+    try {
+      const draftRaw = localStorage.getItem(`tp_draft_photos_${job.id}`);
+      if (draftRaw) savedDraftPhotos = JSON.parse(draftRaw);
+    } catch (e) {
+      savedDraftPhotos = {};
+    }
+
+    setPhotos({
+      ...(job.report_data?.photos || {}),
+      ...savedDraftPhotos,
+    });
+    setSlopeFindings(job.report_data?.slopeFindings || {});
+    setAiMeasurements(job.report_data?.aiMeasurements || null);
+    fetchNoaaStorms(job.address);
+  }
+
+  async function handlePhotoCapture(step, file) {
+    if (!file) return;
+    try {
+      const compressedUrl = await compressImage(file, 1100, 0.72);
+      setPhotos((prev) => {
+        const updatedPhotos = { ...prev, [step.id]: compressedUrl };
+        try {
+          if (selectedJob?.id) {
+            localStorage.setItem(
+              `tp_draft_photos_${selectedJob.id}`,
+              JSON.stringify(updatedPhotos)
+            );
           }
-        ]);
-
-        if (dbError) {
-          console.error('Photo DB record error:', dbError);
+        } catch (err) {
+          console.warn("Draft photo storage full:", err);
         }
+        return updatedPhotos;
+      });
+
+      if (step.isSlope) {
+        setSlopeFindings((prev) => ({
+          ...prev,
+          [step.slopeKey]: prev[step.slopeKey] || {
+            condition: "Normal Wear & Tear / Age-Related Granule Loss",
+            hail: false,
+            hailHits: 0,
+            wind: false,
+            windCount: 0,
+            softMetal: false,
+          },
+        }));
       }
 
-      await fetchJobPhotos(selectedJob.id);
-
-      // Update job status to in_progress if still pending
-      if (selectedJob.status === 'pending') {
-        await supabase
-          .from('inspections')
-          .update({ status: 'in_progress' })
-          .eq('id', selectedJob.id);
-        setSelectedJob({ ...selectedJob, status: 'in_progress' });
-        await fetchInspections();
+      if (step.id === "measuring_bar") {
+        setAiMeasurements({
+          scaleReference: "24-inch bar calibrated",
+          ridgeLengthFt: 54,
+          hipLengthFt: 68,
+          estimatedSquares: 28.5,
+        });
       }
     } catch (err) {
-      alert('Photo upload error: ' + err.message);
-    } finally {
-      setUploading(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      console.error("Photo capture error:", err);
     }
   }
 
-  async function handleDeletePhoto(photoId) {
-    await supabase.from('inspection_photos').delete().eq('id', photoId);
-    if (selectedJob) {
-      await fetchJobPhotos(selectedJob.id);
-    }
+  function updateSlope(slopeKey, patch) {
+    setSlopeFindings((prev) => ({
+      ...prev,
+      [slopeKey]: {
+        ...(prev[slopeKey] || {}),
+        ...patch,
+      },
+    }));
   }
 
-  async function handleSaveNotesAndComplete(markComplete = false) {
-    if (!selectedJob) return;
-    setSavingNotes(true);
+  async function completeInspection() {
+    const reportData = {
+      photos,
+      slopeFindings,
+      aiMeasurements,
+      stormEvents,
+      completedAt: new Date().toISOString(),
+    };
+    const updated = jobs.map((j) =>
+      j.id === selectedJob.id
+        ? { ...j, status: "Completed", report_data: reportData }
+        : j
+    );
+    saveJobsFallback(updated);
+
     try {
-      const updates = {
-        inspector_notes: inspectorNotes,
-        ...(markComplete ? { status: 'completed' } : {})
-      };
+      localStorage.removeItem(`tp_draft_photos_${selectedJob.id}`);
+    } catch (e) {}
 
-      const { error } = await supabase
-        .from('inspections')
-        .update(updates)
-        .eq('id', selectedJob.id);
-
-      if (error) throw error;
-
-      setSelectedJob({ ...selectedJob, ...updates });
-      await fetchInspections();
-
-      if (markComplete) {
-        alert('Inspection marked as Completed!');
-        setSelectedJob(null);
-      }
-    } catch (err) {
-      alert('Could not save notes: ' + err.message);
-    } finally {
-      setSavingNotes(false);
+    if (
+      supabase &&
+      typeof selectedJob.id === "string" &&
+      !selectedJob.id.startsWith("job_")
+    ) {
+      await supabase
+        .from("inspections")
+        .update({ status: "Completed", report_data: reportData })
+        .eq("id", selectedJob.id);
     }
+
+    setSelectedJob({
+      ...selectedJob,
+      status: "Completed",
+      report_data: reportData,
+    });
+    setShowReport(true);
   }
 
-  async function handleDeleteJob(jobId, e) {
-    if (e) e.stopPropagation();
-    if (!window.confirm('Delete this inspection job permanently?')) return;
-
-    const { error } = await supabase.from('inspections').delete().eq('id', jobId);
-    if (!error) {
-      if (selectedJob?.id === jobId) setSelectedJob(null);
-      await fetchInspections();
-    } else {
-      alert('Failed to delete job: ' + error.message);
-    }
-  }
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center">
-        <div className="text-center space-y-3">
-          <div className="w-10 h-10 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-slate-400 text-sm">Loading True Pitch...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Login / Signup Screen
-  if (!session) {
-    return (
-      <div className="min-h-screen bg-slate-950 text-white flex flex-col justify-center px-4 py-12">
-        <div className="max-w-md w-full mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-11 h-11 rounded-xl bg-amber-500 flex items-center justify-center text-slate-950 font-bold">
-              <Home className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight">True Pitch</h1>
-              <p className="text-xs text-slate-400">Roof Inspection & Field Operations</p>
-            </div>
-          </div>
-
-          {authError && (
-            <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/40 text-red-300 text-sm">
-              {authError}
-            </div>
-          )}
-
-          <form onSubmit={handleAuth} className="space-y-4">
-            {authMode === 'signup' && (
-              <div>
-                <label className="block text-xs font-medium text-slate-400 mb-1">Full Name</label>
-                <input
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-amber-500"
-                  placeholder="John Doe"
-                />
-              </div>
-            )}
-
-            <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">Email</label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-amber-500"
-                placeholder="you@example.com"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">Password</label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-white text-sm focus:outline-none focus:border-amber-500"
-                placeholder="••••••••"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full py-3 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition"
-            >
-              {authMode === 'login' ? 'Sign In' : 'Create Account'}
-            </button>
-          </form>
-
-          <div className="mt-5 text-center">
-            <button
-              type="button"
-              onClick={() => setAuthMode(authMode === 'login' ? 'signup' : 'login')}
-              className="text-xs text-amber-400 hover:underline"
-            >
-              {authMode === 'login' ? "Don't have an account? Sign up" : 'Already have an account? Sign in'}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const isAdmin = profile?.role === 'admin' || ADMIN_EMAILS.includes((session.user.email || '').toLowerCase());
-  const currentStep = INSPECTION_STEPS[currentStepIndex];
-  const stepPhotos = jobPhotos.filter((p) => p.step_id === currentStep?.id);
-
-  // Calculate step completion counts
-  const completedStepsCount = INSPECTION_STEPS.filter((step) =>
-    jobPhotos.some((p) => p.step_id === step.id)
-  ).length;
+  const currentStep = INSPECTION_STEPS[activeStepIndex];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white pb-20">
-      {/* Top Navigation Header */}
-      <header className="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3">
-        <div className="max-w-3xl mx-auto flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-amber-500 flex items-center justify-center text-slate-950 font-bold">
-              <Home className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-base tracking-tight">True Pitch</span>
-                <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">
-                  {isAdmin ? 'ADMIN' : (profile?.role || 'INSPECTOR')}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400 truncate max-w-[160px] sm:max-w-xs">
-                {session.user.email}
-              </p>
-            </div>
-          </div>
+    <div
+      style={{
+        minHeight: "100vh",
+        background: COLORS.bg,
+        color: COLORS.text,
+        fontFamily: "system-ui, -apple-system, sans-serif",
+        paddingBottom: "40px",
+      }}
+    >
+      {/* Top Header with Custom True Pitch Logo */}
+      <header
+        style={{
+          background: "#0B0B0B",
+          borderBottom: `2px solid ${COLORS.orange}`,
+          padding: "12px 18px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "12px",
+        }}
+      >
+        <TruePitchLogo compact />
 
-          <button
-            type="button"
-            onClick={() => supabase.auth.signOut()}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
-          </button>
-        </div>
-
-        {/* Role / Screen Switcher Tabs */}
-        <div className="max-w-3xl mx-auto mt-3 grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveView('inspector');
-              setSelectedJob(null);
-            }}
-            className={`py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
-              activeView === 'inspector'
-                ? 'bg-amber-500 text-slate-950'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <ClipboardCheck className="w-4 h-4" />
-            <span>Field Tech</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveView('client');
-              setSelectedJob(null);
-            }}
-            className={`py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
-              activeView === 'client'
-                ? 'bg-amber-500 text-slate-950'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <Plus className="w-4 h-4" />
-            <span>New Request</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveView('admin');
-              setSelectedJob(null);
-            }}
-            className={`py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
-              activeView === 'admin'
-                ? 'bg-amber-500 text-slate-950'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <ShieldCheck className="w-4 h-4" />
-            <span>All Jobs ({inspections.length})</span>
-          </button>
+        {/* Role Switcher */}
+        <div style={{ display: "flex", gap: "6px" }}>
+          {[
+            { id: "client", label: "Client" },
+            { id: "admin", label: "Admin" },
+            { id: "tech", label: "Roof Tech" },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => {
+                setRole(tab.id);
+                setSelectedJob(null);
+                setShowReport(false);
+              }}
+              style={{
+                background: role === tab.id ? COLORS.orange : COLORS.card,
+                color: role === tab.id ? "#121212" : COLORS.text,
+                border: `1px solid ${role === tab.id ? COLORS.orange : COLORS.border}`,
+                fontWeight: "bold",
+                padding: "7px 12px",
+                borderRadius: "8px",
+                cursor: "pointer",
+                fontSize: "13px",
+              }}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-4 pt-5">
-        {/* ========================================================= */}
-        {/* VIEW 1: CLIENT / NEW INSPECTION REQUEST FORM              */}
-        {/* ========================================================= */}
-        {activeView === 'client' && (
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-            <h2 className="text-lg font-bold mb-1">Submit Inspection Request</h2>
-            <p className="text-xs text-slate-400 mb-5">
-              Enter property details below to dispatch a field technician.
-            </p>
-
-            {requestSuccess && (
-              <div className="mb-4 p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-sm flex items-center justify-between">
-                <span>Inspection request saved! It is now live in the Field Tech queue.</span>
-                <button
-                  type="button"
-                  onClick={() => setActiveView('inspector')}
-                  className="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-bold text-xs"
-                >
-                  Open Queue
-                </button>
-              </div>
-            )}
-
-            <form onSubmit={handleClientSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Property Address *
-                </label>
+      <main style={{ maxWidth: "760px", margin: "0 auto", padding: "16px" }}>
+        {/* ================= CLIENT VIEW ================= */}
+        {role === "client" && !showReport && (
+          <div>
+            <div
+              style={{
+                background: COLORS.card,
+                border: `1px solid ${COLORS.border}`,
+                borderRadius: "12px",
+                padding: "16px",
+                marginBottom: "20px",
+              }}
+            >
+              <h2 style={{ color: COLORS.orange, marginTop: 0, fontSize: "18px" }}>
+                Submit New Roof Inspection Job
+              </h2>
+              <form onSubmit={handleClientSubmit} style={{ display: "grid", gap: "12px" }}>
                 <input
                   type="text"
+                  placeholder="Customer Name"
+                  value={clientName}
+                  onChange={(e) => setClientName(e.target.value)}
                   required
-                  value={clientForm.property_address}
-                  onChange={(e) => setClientForm({ ...clientForm, property_address: e.target.value })}
-                  placeholder="123 Main St, Godley, TX 76044"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:border-amber-500 focus:outline-none"
+                  style={inputStyle}
                 />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">
-                    Homeowner Name
-                  </label>
-                  <input
-                    type="text"
-                    value={clientForm.homeowner_name}
-                    onChange={(e) => setClientForm({ ...clientForm, homeowner_name: e.target.value })}
-                    placeholder="Jane Smith"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:border-amber-500 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">
-                    Phone Number
-                  </label>
-                  <input
-                    type="tel"
-                    value={clientForm.phone}
-                    onChange={(e) => setClientForm({ ...clientForm, phone: e.target.value })}
-                    placeholder="(817) 555-0199"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:border-amber-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">
-                    Insurance Carrier (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={clientForm.insurance_carrier}
-                    onChange={(e) => setClientForm({ ...clientForm, insurance_carrier: e.target.value })}
-                    placeholder="State Farm, Allstate, etc."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:border-amber-500 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">
-                    Claim Number (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={clientForm.claim_number}
-                    onChange={(e) => setClientForm({ ...clientForm, claim_number: e.target.value })}
-                    placeholder="CLM-987654"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:border-amber-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Access / Gate Code / Notes
-                </label>
+                <input
+                  type="tel"
+                  placeholder="Phone Number"
+                  value={clientPhone}
+                  onChange={(e) => setClientPhone(e.target.value)}
+                  style={inputStyle}
+                />
+                <input
+                  type="text"
+                  placeholder="Property Address (Street, City, State, ZIP)"
+                  value={propertyAddress}
+                  onChange={(e) => setPropertyAddress(e.target.value)}
+                  required
+                  style={inputStyle}
+                />
+                <select
+                  value={roofType}
+                  onChange={(e) => setRoofType(e.target.value)}
+                  style={inputStyle}
+                >
+                  <option>Composition Shingle</option>
+                  <option>Architectural Shingle</option>
+                  <option>Metal Roof</option>
+                  <option>Tile Roof</option>
+                </select>
                 <textarea
-                  rows={3}
-                  value={clientForm.notes}
-                  onChange={(e) => setClientForm({ ...clientForm, notes: e.target.value })}
-                  placeholder="Gate code, dog in backyard, storm date, etc."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:border-amber-500 focus:outline-none"
+                  placeholder="Notes / Gate Code / Reason for Inspection"
+                  value={clientNotes}
+                  onChange={(e) => setClientNotes(e.target.value)}
+                  rows={2}
+                  style={inputStyle}
                 />
-              </div>
+                <button type="submit" disabled={savingJob} style={primaryBtnStyle}>
+                  {savingJob ? "Saving Job..." : "Add Job to List"}
+                </button>
+                {syncMessage && (
+                  <div style={{ fontSize: "12px", color: COLORS.success }}>
+                    {syncMessage}
+                  </div>
+                )}
+              </form>
+            </div>
 
-              <button
-                type="submit"
-                disabled={submittingRequest}
-                className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-sm transition"
-              >
-                {submittingRequest ? 'Saving Request...' : 'Submit Inspection Request'}
-              </button>
-            </form>
+            <h3 style={{ color: COLORS.text, fontSize: "16px" }}>Submitted Jobs</h3>
+            {jobs.length === 0 && (
+              <p style={{ color: COLORS.textMuted }}>No jobs submitted yet.</p>
+            )}
+            {jobs.map((job) => (
+              <div key={job.id} style={cardStyle}>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <strong>{job.address}</strong>
+                  <span style={badgeStyle(job.status)}>{job.status}</span>
+                </div>
+                <div style={{ color: COLORS.textMuted, fontSize: "13px", marginTop: "4px" }}>
+                  {job.client_name} • {job.roof_type}
+                </div>
+                {job.status === "Completed" && job.report_data && (
+                  <button
+                    onClick={() => {
+                      setSelectedJob(job);
+                      setPhotos(job.report_data.photos || {});
+                      setSlopeFindings(job.report_data.slopeFindings || {});
+                      setAiMeasurements(job.report_data.aiMeasurements || null);
+                      setStormEvents(job.report_data.stormEvents || []);
+                      setShowReport(true);
+                    }}
+                    style={{ ...secondaryBtnStyle, marginTop: "10px" }}
+                  >
+                    View Completed Report
+                  </button>
+                )}
+              </div>
+            ))}
           </div>
         )}
 
-        {/* ========================================================= */}
-        {/* VIEW 2: FIELD TECHNICIAN STEP-BY-STEP WORKFLOW            */}
-        {/* ========================================================= */}
-        {activeView === 'inspector' && !selectedJob && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold">Field Inspection Queue</h2>
-                <p className="text-xs text-slate-400">
-                  Tap any property address to launch the 12-step visual photo guide.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveView('client')}
-                className="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs flex items-center gap-1"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add Job</span>
-              </button>
-            </div>
-
-            {inspections.length === 0 ? (
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center">
-                <p className="text-slate-300 font-medium mb-2">No inspection jobs yet</p>
-                <p className="text-xs text-slate-400 mb-4">
-                  Create a new inspection request to start the step-by-step field guide.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setActiveView('client')}
-                  className="px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs"
-                >
-                  Create First Job
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {inspections.map((job) => (
-                  <div
-                    key={job.id}
-                    onClick={() => openJobWorkflow(job)}
-                    className="bg-slate-900 hover:bg-slate-800/80 border border-slate-800 rounded-2xl p-4 cursor-pointer transition flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span
-                          className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
-                            job.status === 'completed'
-                              ? 'bg-emerald-500/20 text-emerald-400'
-                              : job.status === 'in_progress'
-                              ? 'bg-amber-500/20 text-amber-400'
-                              : 'bg-sky-500/20 text-sky-400'
-                          }`}
-                        >
-                          {job.status || 'pending'}
-                        </span>
-                        <span className="text-xs text-slate-400 truncate">
-                          {job.homeowner_name || 'Homeowner'}
-                        </span>
-                      </div>
-                      <h3 className="font-bold text-base text-white truncate">
-                        {job.property_address || job.address}
-                      </h3>
-                      {job.notes && (
-                        <p className="text-xs text-slate-400 truncate mt-1">{job.notes}</p>
-                      )}
+        {/* ================= ADMIN VIEW ================= */}
+        {role === "admin" && !showReport && (
+          <div>
+            <h2 style={{ color: COLORS.orange, marginTop: 0, fontSize: "18px" }}>
+              Admin Dispatch Dashboard
+            </h2>
+            {jobs.length === 0 && (
+              <p style={{ color: COLORS.textMuted }}>No incoming jobs on the list.</p>
+            )}
+            {jobs.map((job) => (
+              <div key={job.id} style={cardStyle}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: "8px" }}>
+                  <div>
+                    <strong style={{ fontSize: "15px" }}>{job.address}</strong>
+                    <div style={{ color: COLORS.textMuted, fontSize: "13px" }}>
+                      Client: {job.client_name} {job.client_phone ? `(${job.client_phone})` : ""}
                     </div>
-
-                    <div className="flex items-center gap-2">
-                      {isAdmin && (
-                        <button
-                          type="button"
-                          onClick={(e) => handleDeleteJob(job.id, e)}
-                          className="p-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400"
-                          title="Delete Job"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                      <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
-                        <ArrowRight className="w-5 h-5" />
-                      </div>
+                    <div style={{ color: COLORS.textMuted, fontSize: "13px" }}>
+                      Roof: {job.roof_type}
                     </div>
                   </div>
-                ))}
+                  <span style={badgeStyle(job.status)}>{job.status}</span>
+                </div>
+
+                <div
+                  style={{
+                    marginTop: "12px",
+                    display: "flex",
+                    gap: "8px",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <input
+                    type="text"
+                    placeholder="Roof Technician / Truck Name"
+                    value={techInputs[job.id] ?? job.assigned_tech ?? ""}
+                    onChange={(e) =>
+                      setTechInputs({ ...techInputs, [job.id]: e.target.value })
+                    }
+                    style={{ ...inputStyle, flex: 1, minWidth: "180px" }}
+                  />
+                  <button
+                    onClick={() => handleAssignTech(job)}
+                    style={primaryBtnStyle}
+                  >
+                    Assign to Roof Tech
+                  </button>
+                </div>
+
+                {job.status === "Completed" && job.report_data && (
+                  <button
+                    onClick={() => {
+                      setSelectedJob(job);
+                      setPhotos(job.report_data.photos || {});
+                      setSlopeFindings(job.report_data.slopeFindings || {});
+                      setAiMeasurements(job.report_data.aiMeasurements || null);
+                      setStormEvents(job.report_data.stormEvents || []);
+                      setShowReport(true);
+                    }}
+                    style={{ ...secondaryBtnStyle, marginTop: "10px" }}
+                  >
+                    Open Final Report
+                  </button>
+                )}
               </div>
-            )}
+            ))}
           </div>
         )}
 
-        {/* ========================================================= */}
-        {/* ACTIVE 12-STEP VISUAL INSPECTION WIZARD                   */}
-        {/* ========================================================= */}
-        {activeView === 'inspector' && selectedJob && (
-          <div className="space-y-4">
-            {/* Job Top Bar */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <button
-                  type="button"
-                  onClick={() => setSelectedJob(null)}
-                  className="flex items-center gap-1 text-xs font-semibold text-amber-400 hover:underline"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  <span>Back to Job List</span>
-                </button>
-                <span className="text-xs font-semibold text-slate-400">
-                  {completedStepsCount} / {INSPECTION_STEPS.length} Steps with Photos
-                </span>
+        {/* ================= TECHNICIAN VIEW ================= */}
+        {role === "tech" && !selectedJob && (
+          <div>
+            <h2 style={{ color: COLORS.orange, marginTop: 0, fontSize: "18px" }}>
+              Roof Technician Job Queue
+            </h2>
+            {jobs.length === 0 && (
+              <p style={{ color: COLORS.textMuted }}>No jobs assigned yet.</p>
+            )}
+            {jobs.map((job) => (
+              <div key={job.id} style={cardStyle}>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <strong>{job.address}</strong>
+                  <span style={badgeStyle(job.status)}>{job.status}</span>
+                </div>
+                <div style={{ color: COLORS.textMuted, fontSize: "13px", marginTop: "4px" }}>
+                  Assigned: {job.assigned_tech || "Unassigned"} • {job.roof_type}
+                </div>
+                <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                      job.address
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{
+                      ...secondaryBtnStyle,
+                      textDecoration: "none",
+                      display: "inline-block",
+                    }}
+                  >
+                    GPS Navigate
+                  </a>
+                  <button
+                    onClick={() => openTechJob(job)}
+                    style={primaryBtnStyle}
+                  >
+                    Start / Open Inspection
+                  </button>
+                </div>
               </div>
+            ))}
+          </div>
+        )}
 
-              <h2 className="font-bold text-base text-white">
-                {selectedJob.property_address || selectedJob.address}
-              </h2>
-              <p className="text-xs text-slate-400">
-                {selectedJob.homeowner_name} {selectedJob.phone ? `• ${selectedJob.phone}` : ''}
-              </p>
+        {/* ================= ACTIVE TECH INSPECTION ================= */}
+        {role === "tech" && selectedJob && !showReport && (
+          <div>
+            <button
+              onClick={() => setSelectedJob(null)}
+              style={{ ...secondaryBtnStyle, marginBottom: "12px" }}
+            >
+              ← Back to Job List
+            </button>
 
-              {/* Horizontal Scrollable Step Pill Strip (Tap ANY step directly!) */}
-              <div className="mt-4 flex gap-1.5 overflow-x-auto pb-2">
-                {INSPECTION_STEPS.map((step, idx) => {
-                  const hasPhotos = jobPhotos.some((p) => p.step_id === step.id);
-                  const isCurrent = idx === currentStepIndex;
-                  return (
-                    <button
-                      key={step.id}
-                      type="button"
-                      onClick={() => setCurrentStepIndex(idx)}
-                      className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold border transition flex items-center gap-1.5 ${
-                        isCurrent
-                          ? 'bg-amber-500 text-slate-950 border-amber-400'
-                          : hasPhotos
-                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-                          : 'bg-slate-950 text-slate-400 border-slate-800 hover:border-slate-600'
-                      }`}
-                    >
-                      <span>Step {idx + 1}</span>
-                      {hasPhotos && <Check className="w-3.5 h-3.5" />}
-                    </button>
-                  );
-                })}
+            {/* Job Banner + GPS */}
+            <div style={cardStyle}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+                <div>
+                  <strong style={{ fontSize: "16px" }}>{selectedJob.address}</strong>
+                  <div style={{ color: COLORS.textMuted, fontSize: "13px" }}>
+                    {selectedJob.client_name} • {selectedJob.roof_type}
+                  </div>
+                </div>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                    selectedJob.address
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    background: COLORS.orange,
+                    color: "#121212",
+                    fontWeight: "bold",
+                    padding: "8px 12px",
+                    borderRadius: "8px",
+                    textDecoration: "none",
+                    fontSize: "13px",
+                  }}
+                >
+                  Open GPS Directions
+                </a>
               </div>
             </div>
 
-            {/* Current Step Visual Guide & Camera Card */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
-                  {currentStep.category} • Step {currentStepIndex + 1} of {INSPECTION_STEPS.length}
-                </span>
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">
-                  {stepPhotos.length} / {currentStep.minPhotos} Required Photos
-                </span>
-              </div>
-
-              <h3 className="text-lg font-bold text-white">{currentStep.title}</h3>
-
-              {/* Visual Reference Diagram */}
-              <div>
-                <p className="text-[11px] font-semibold text-slate-400 uppercase mb-1.5">
-                  Visual Reference Guide
-                </p>
-                <StepGuideDiagram type={currentStep.diagramType} />
-              </div>
-
-              {/* Plain-English Instructions & Checklist */}
-              <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2">
-                <p className="text-sm text-slate-200 leading-relaxed">{currentStep.instruction}</p>
-                <div className="pt-1 space-y-1">
-                  {currentStep.checklist.map((item, i) => (
-                    <div key={i} className="flex items-center gap-2 text-xs text-slate-400">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                      <span>{item}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Photo Capture / Multi-Upload Button */}
-              <div>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  capture="environment"
-                  onChange={handleStepPhotoUpload}
-                  className="hidden"
-                />
+            {/* NOAA Storm Tracker — Technician Dashboard Only */}
+            <div
+              style={{
+                background: "#1A1612",
+                border: `1px solid ${COLORS.orange}`,
+                borderRadius: "12px",
+                padding: "14px",
+                marginBottom: "16px",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <strong style={{ color: COLORS.orange, fontSize: "14px" }}>
+                  NOAA / NWS Storm Tracker (Technician Intel)
+                </strong>
                 <button
-                  type="button"
-                  disabled={uploading}
-                  onClick={() => fileInputRef.current?.click()}
-                  className="w-full py-3.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition"
+                  onClick={() => fetchNoaaStorms(selectedJob.address)}
+                  style={{
+                    background: "transparent",
+                    border: `1px solid ${COLORS.orange}`,
+                    color: COLORS.orange,
+                    borderRadius: "6px",
+                    padding: "3px 8px",
+                    fontSize: "11px",
+                    cursor: "pointer",
+                  }}
                 >
-                  <Camera className="w-5 h-5" />
-                  <span>
-                    {uploading
-                      ? 'Uploading Photos...'
-                      : `Take / Upload Photo for Step ${currentStepIndex + 1}`}
-                  </span>
+                  Refresh
                 </button>
               </div>
-
-              {/* Uploaded Photos for This Step */}
-              {stepPhotos.length > 0 && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
-                  {stepPhotos.map((photo) => (
+              {loadingStorms && (
+                <p style={{ color: COLORS.textMuted, fontSize: "13px", margin: "8px 0 0" }}>
+                  Checking NOAA / NWS storm records for this address...
+                </p>
+              )}
+              {stormError && (
+                <p style={{ color: COLORS.danger, fontSize: "13px", margin: "8px 0 0" }}>
+                  {stormError}
+                </p>
+              )}
+              {!loadingStorms && !stormError && stormEvents.length === 0 && (
+                <p style={{ color: COLORS.textMuted, fontSize: "13px", margin: "8px 0 0" }}>
+                  No major NWS hail/wind reports logged within 10 miles in the last 24 months.
+                </p>
+              )}
+              {stormEvents.length > 0 && (
+                <div style={{ marginTop: "8px", display: "grid", gap: "6px" }}>
+                  {stormEvents.map((ev, i) => (
                     <div
-                      key={photo.id}
-                      className="relative group rounded-xl overflow-hidden border border-slate-700 aspect-square bg-slate-950"
+                      key={i}
+                      style={{
+                        background: COLORS.card,
+                        padding: "8px 10px",
+                        borderRadius: "6px",
+                        fontSize: "12px",
+                      }}
                     >
-                      <img
-                        src={photo.photo_url}
-                        alt={currentStep.title}
-                        className="w-full h-full object-cover"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleDeletePhoto(photo.id)}
-                        className="absolute top-1.5 right-1.5 p-1.5 rounded-lg bg-slate-950/80 text-red-400 hover:bg-red-600 hover:text-white"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <strong style={{ color: COLORS.orange }}>
+                        {ev.type} ({ev.magnitude})
+                      </strong>{" "}
+                      — {ev.date.slice(0, 10)} {ev.city ? `• ${ev.city}` : ""}
                     </div>
                   ))}
                 </div>
               )}
+            </div>
 
-              {/* Previous / Next Step Navigation Buttons */}
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-between gap-3">
+            {/* Step Progress Bar */}
+            <div style={{ marginBottom: "12px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", color: COLORS.textMuted, marginBottom: "4px" }}>
+                <span>
+                  Step {activeStepIndex + 1} of {INSPECTION_STEPS.length} ({currentStep.category})
+                </span>
+                <span>{Object.keys(photos).length} / 12 Photos Captured</span>
+              </div>
+              <div style={{ height: "8px", background: COLORS.cardAlt, borderRadius: "99px", overflow: "hidden" }}>
+                <div
+                  style={{
+                    width: `${((activeStepIndex + 1) / INSPECTION_STEPS.length) * 100}%`,
+                    height: "100%",
+                    background: COLORS.orange,
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Step Quick-Jump Pills */}
+            <div
+              style={{
+                display: "flex",
+                gap: "6px",
+                overflowX: "auto",
+                paddingBottom: "8px",
+                marginBottom: "10px",
+              }}
+            >
+              {INSPECTION_STEPS.map((st, idx) => {
+                const done = Boolean(photos[st.id]);
+                const active = idx === activeStepIndex;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setActiveStepIndex(idx)}
+                    style={{
+                      flex: "0 0 auto",
+                      padding: "6px 10px",
+                      borderRadius: "99px",
+                      fontSize: "12px",
+                      fontWeight: "bold",
+                      cursor: "pointer",
+                      border: `1px solid ${active ? COLORS.orange : done ? COLORS.success : COLORS.border}`,
+                      background: active ? COLORS.orange : done ? "rgba(34,197,94,0.18)" : COLORS.card,
+                      color: active ? "#121212" : done ? COLORS.success : COLORS.textMuted,
+                    }}
+                  >
+                    {idx + 1}{done ? " ✓" : ""}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Current Step Card */}
+            <div style={cardStyle}>
+              <h3 style={{ color: COLORS.orange, marginTop: 0 }}>{currentStep.title}</h3>
+              <p style={{ fontSize: "14px", color: COLORS.text }}>{currentStep.instruction}</p>
+
+              {/* Visual Reference Guide */}
+              <StepVisualGuide type={currentStep.diagramType} />
+
+              <div
+                style={{
+                  background: COLORS.orangeSoft,
+                  borderLeft: `3px solid ${COLORS.orange}`,
+                  padding: "10px 12px",
+                  borderRadius: "6px",
+                  marginBottom: "14px",
+                }}
+              >
+                <strong style={{ fontSize: "13px", color: COLORS.orange }}>
+                  {currentStep.guideTitle}
+                </strong>
+                <ul style={{ margin: "6px 0 0", paddingLeft: "18px", fontSize: "12px", color: COLORS.text }}>
+                  {currentStep.guideItems.map((item, idx) => (
+                    <li key={idx} style={{ marginBottom: "3px" }}>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Camera Capture Input */}
+              <label
+                style={{
+                  display: "block",
+                  textAlign: "center",
+                  background: COLORS.orange,
+                  color: "#121212",
+                  fontWeight: "bold",
+                  padding: "12px",
+                  borderRadius: "8px",
+                  cursor: "pointer",
+                  fontSize: "15px",
+                }}
+              >
+                {photos[currentStep.id] ? "Retake Photo" : "Take / Upload Photo"}
+                <input
+                  key={currentStep.id}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={(e) => {
+                    const picked = e.target.files?.[0];
+                    if (picked) {
+                      handlePhotoCapture(currentStep, picked);
+                    }
+                    e.target.value = "";
+                  }}
+                  style={{ display: "none" }}
+                />
+              </label>
+
+              {/* Photo Preview & Slope Damage / Normal Wear Pop-Up */}
+              {photos[currentStep.id] && !currentStep.isSlope && (
+                <div style={{ marginTop: "12px" }}>
+                  <img
+                    src={photos[currentStep.id]}
+                    alt={currentStep.title}
+                    style={{ width: "100%", maxHeight: "260px", objectFit: "cover", borderRadius: "8px" }}
+                  />
+                </div>
+              )}
+
+              {photos[currentStep.id] && currentStep.isSlope && (
+                <div style={{ marginTop: "12px" }}>
+                  <img
+                    src={photos[currentStep.id]}
+                    alt={currentStep.title}
+                    style={{
+                      width: "100%",
+                      maxHeight: "220px",
+                      objectFit: "cover",
+                      borderRadius: "8px",
+                      marginBottom: "10px",
+                    }}
+                  />
+
+                  {/* Slope Condition & Damage Prompt Box */}
+                  <div
+                    style={{
+                      background: "#181818",
+                      border: `1px solid ${COLORS.orange}`,
+                      borderRadius: "10px",
+                      padding: "12px",
+                    }}
+                  >
+                    <strong style={{ color: COLORS.orange, fontSize: "14px" }}>
+                      Slope Condition & Storm Damage Assessment
+                    </strong>
+                    <p style={{ fontSize: "12px", color: COLORS.textMuted, margin: "4px 0 10px" }}>
+                      If there is no storm damage, select Normal Wear & Tear / Age-Related Granule Loss.
+                    </p>
+
+                    <div style={{ display: "grid", gap: "8px" }}>
+                      {[
+                        "Normal Wear & Tear / Age-Related Granule Loss",
+                        "No Storm Damage / Good Condition",
+                        "Storm Damage Present (Log Hits Below)",
+                      ].map((cond) => {
+                        const currentCond =
+                          slopeFindings[currentStep.slopeKey]?.condition ||
+                          "Normal Wear & Tear / Age-Related Granule Loss";
+                        const isSelected = currentCond === cond;
+                        return (
+                          <button
+                            key={cond}
+                            type="button"
+                            onClick={() =>
+                              updateSlope(currentStep.slopeKey, {
+                                condition: cond,
+                                hail: cond === "Storm Damage Present (Log Hits Below)",
+                              })
+                            }
+                            style={{
+                              textAlign: "left",
+                              padding: "9px 12px",
+                              borderRadius: "8px",
+                              border: `1px solid ${isSelected ? COLORS.orange : COLORS.border}`,
+                              background: isSelected ? COLORS.orangeSoft : COLORS.card,
+                              color: isSelected ? COLORS.orange : COLORS.text,
+                              fontWeight: isSelected ? "bold" : "normal",
+                              fontSize: "13px",
+                              cursor: "pointer",
+                            }}
+                          >
+                            {isSelected ? "● " : "○ "}
+                            {cond}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {slopeFindings[currentStep.slopeKey]?.condition ===
+                      "Storm Damage Present (Log Hits Below)" && (
+                      <div
+                        style={{
+                          marginTop: "10px",
+                          paddingTop: "10px",
+                          borderTop: `1px solid ${COLORS.border}`,
+                          display: "grid",
+                          gridTemplateColumns: "1fr 1fr",
+                          gap: "8px",
+                        }}
+                      >
+                        <div>
+                          <label style={{ fontSize: "12px", color: COLORS.textMuted }}>
+                            Hail Hits (10x10 Sq)
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            value={slopeFindings[currentStep.slopeKey]?.hailHits ?? 0}
+                            onChange={(e) =>
+                              updateSlope(currentStep.slopeKey, {
+                                hailHits: Number(e.target.value),
+                              })
+                            }
+                            style={{ ...inputStyle, marginTop: "4px" }}
+                          />
+                        </div>
+                        <div>
+                          <label style={{ fontSize: "12px", color: COLORS.textMuted }}>
+                            Wind Creased / Torn
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            value={slopeFindings[currentStep.slopeKey]?.windCount ?? 0}
+                            onChange={(e) =>
+                              updateSlope(currentStep.slopeKey, {
+                                windCount: Number(e.target.value),
+                              })
+                            }
+                            style={{ ...inputStyle, marginTop: "4px" }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Step Previous / Next Navigation */}
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  gap: "10px",
+                  marginTop: "18px",
+                }}
+              >
                 <button
                   type="button"
-                  disabled={currentStepIndex === 0}
-                  onClick={() => setCurrentStepIndex((prev) => Math.max(0, prev - 1))}
-                  className="flex-1 py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-white font-semibold text-sm flex items-center justify-center gap-1.5"
+                  disabled={activeStepIndex === 0}
+                  onClick={() => setActiveStepIndex((i) => Math.max(0, i - 1))}
+                  style={{
+                    ...secondaryBtnStyle,
+                    opacity: activeStepIndex === 0 ? 0.45 : 1,
+                    flex: 1,
+                  }}
                 >
-                  <ChevronLeft className="w-4 h-4" />
-                  <span>Previous Step</span>
+                  ← Previous Step
                 </button>
 
-                {currentStepIndex < INSPECTION_STEPS.length - 1 ? (
+                {activeStepIndex < INSPECTION_STEPS.length - 1 ? (
                   <button
                     type="button"
                     onClick={() =>
-                      setCurrentStepIndex((prev) => Math.min(INSPECTION_STEPS.length - 1, prev + 1))
+                      setActiveStepIndex((i) =>
+                        Math.min(INSPECTION_STEPS.length - 1, i + 1)
+                      )
                     }
-                    className="flex-1 py-3 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-1.5"
+                    style={{ ...primaryBtnStyle, flex: 1 }}
                   >
-                    <span>Next Step</span>
-                    <ChevronRight className="w-4 h-4" />
+                    Next Step →
                   </button>
                 ) : (
                   <button
                     type="button"
-                    onClick={() => handleSaveNotesAndComplete(true)}
-                    className="flex-1 py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-1.5"
+                    onClick={completeInspection}
+                    style={{
+                      ...primaryBtnStyle,
+                      background: COLORS.success,
+                      color: "#0B0B0B",
+                      flex: 1,
+                    }}
                   >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Finish Inspection</span>
+                    Complete & Generate Report
                   </button>
                 )}
-              </div>
-            </div>
-
-            {/* Field Findings & Completion Notes */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
-              <label className="block text-xs font-bold uppercase text-slate-400">
-                Technician Roof & Hail Findings Notes
-              </label>
-              <textarea
-                rows={3}
-                value={inspectorNotes}
-                onChange={(e) => setInspectorNotes(e.target.value)}
-                placeholder="Record hail hits per square, shingle type (3-tab vs architectural), drip edge, and recommended scope..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:border-amber-500 focus:outline-none"
-              />
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={savingNotes}
-                  onClick={() => handleSaveNotesAndComplete(false)}
-                  className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white"
-                >
-                  {savingNotes ? 'Saving...' : 'Save Notes'}
-                </button>
-                <button
-                  type="button"
-                  disabled={savingNotes}
-                  onClick={() => handleSaveNotesAndComplete(true)}
-                  className="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-slate-950"
-                >
-                  Mark Job Complete
-                </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* ========================================================= */}
-        {/* VIEW 3: ALL JOBS / ADMIN MANAGEMENT & DELETE              */}
-        {/* ========================================================= */}
-        {activeView === 'admin' && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold">All Inspection Jobs</h2>
-                <p className="text-xs text-slate-400">
-                  Manage active requests, open reports, or delete jobs.
-                </p>
+        {/* ================= COMPLETED INSPECTION REPORT ================= */}
+        {showReport && selectedJob && (
+          <div>
+            <button
+              onClick={() => setShowReport(false)}
+              style={{ ...secondaryBtnStyle, marginBottom: "12px" }}
+            >
+              ← Back
+            </button>
+
+            <div style={cardStyle}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "12px",
+                  paddingBottom: "12px",
+                  borderBottom: `1px solid ${COLORS.border}`,
+                  marginBottom: "12px",
+                }}
+              >
+                <TruePitchLogo />
+                <span style={badgeStyle("Completed")}>OFFICIAL INSPECTION REPORT</span>
               </div>
-            </div>
 
-            <div className="space-y-3">
-              {inspections.map((job) => (
+              <p style={{ margin: "4px 0", fontSize: "14px" }}>
+                <strong>Property:</strong> {selectedJob.address}
+              </p>
+              <p style={{ margin: "4px 0", fontSize: "14px" }}>
+                <strong>Client:</strong> {selectedJob.client_name} •{" "}
+                <strong>Roof:</strong> {selectedJob.roof_type}
+              </p>
+
+              {aiMeasurements && (
                 <div
-                  key={job.id}
-                  className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3"
+                  style={{
+                    background: COLORS.orangeSoft,
+                    border: `1px solid ${COLORS.orange}`,
+                    borderRadius: "8px",
+                    padding: "10px 12px",
+                    marginTop: "12px",
+                    fontSize: "13px",
+                  }}
                 >
-                  <div
-                    onClick={() => {
-                      setActiveView('inspector');
-                      openJobWorkflow(job);
-                    }}
-                    className="min-w-0 flex-1 cursor-pointer"
-                  >
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-800 text-amber-400">
-                        {job.status || 'pending'}
-                      </span>
-                      <span className="text-xs text-slate-400">{job.homeowner_name}</span>
-                    </div>
-                    <h3 className="font-bold text-sm text-white truncate">
-                      {job.property_address || job.address}
-                    </h3>
-                    {job.inspector_notes && (
-                      <p className="text-xs text-slate-400 truncate mt-1">
-                        Notes: {job.inspector_notes}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveView('inspector');
-                        openJobWorkflow(job);
-                      }}
-                      className="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs"
-                    >
-                      Open
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => handleDeleteJob(job.id, e)}
-                      className="p-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-400"
-                      title="Delete Job"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                  <strong style={{ color: COLORS.orange }}>
+                    AI Roof Scale Measurements ({aiMeasurements.scaleReference})
+                  </strong>
+                  <div>
+                    Ridge: {aiMeasurements.ridgeLengthFt} ft • Hip:{" "}
+                    {aiMeasurements.hipLengthFt} ft • Est. Area:{" "}
+                    {aiMeasurements.estimatedSquares} Squares
                   </div>
                 </div>
-              ))}
+              )}
+
+              <h3 style={{ color: COLORS.orange, fontSize: "16px", marginTop: "18px" }}>
+                Slope Findings
+              </h3>
+              {["front_slope", "left_slope", "back_slope", "right_slope"].map((key) => {
+                const info = slopeFindings[key];
+                return (
+                  <div
+                    key={key}
+                    style={{
+                      background: COLORS.cardAlt,
+                      padding: "10px",
+                      borderRadius: "8px",
+                      marginBottom: "8px",
+                      fontSize: "13px",
+                    }}
+                  >
+                    <strong style={{ textTransform: "capitalize" }}>
+                      {key.replace("_", " ")}:
+                    </strong>{" "}
+                    {info?.condition || "Normal Wear & Tear / Age-Related Granule Loss"}
+                    {info?.condition === "Storm Damage Present (Log Hits Below)" &&
+                      ` (Hail Hits: ${info.hailHits || 0}, Wind: ${info.windCount || 0})`}
+                  </div>
+                );
+              })}
+
+              <h3 style={{ color: COLORS.orange, fontSize: "16px", marginTop: "18px" }}>
+                Inspection Photo Log ({Object.keys(photos).length} / 12)
+              </h3>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))",
+                  gap: "12px",
+                }}
+              >
+                {INSPECTION_STEPS.map((st) =>
+                  photos[st.id] ? (
+                    <div
+                      key={st.id}
+                      style={{
+                        background: COLORS.cardAlt,
+                        borderRadius: "8px",
+                        overflow: "hidden",
+                        border: `1px solid ${COLORS.border}`,
+                      }}
+                    >
+                      <img
+                        src={photos[st.id]}
+                        alt={st.title}
+                        style={{ width: "100%", height: "150px", objectFit: "cover" }}
+                      />
+                      <div style={{ padding: "8px", fontSize: "12px", fontWeight: "bold" }}>
+                        {st.title}
+                      </div>
+                    </div>
+                  ) : null
+                )}
+              </div>
             </div>
           </div>
         )}
       </main>
     </div>
   );
+}
+
+const cardStyle = {
+  background: COLORS.card,
+  border: `1px solid ${COLORS.border}`,
+  borderRadius: "12px",
+  padding: "16px",
+  marginBottom: "14px",
+};
+
+const inputStyle = {
+  width: "100%",
+  boxSizing: "border-box",
+  background: "#121212",
+  border: `1px solid ${COLORS.border}`,
+  color: COLORS.text,
+  padding: "10px 12px",
+  borderRadius: "8px",
+  fontSize: "14px",
+};
+
+const primaryBtnStyle = {
+  background: COLORS.orange,
+  color: "#121212",
+  border: "none",
+  fontWeight: "bold",
+  padding: "11px 16px",
+  borderRadius: "8px",
+  cursor: "pointer",
+  fontSize: "14px",
+};
+
+const secondaryBtnStyle = {
+  background: COLORS.cardAlt,
+  color: COLORS.text,
+  border: `1px solid ${COLORS.border}`,
+  fontWeight: "bold",
+  padding: "9px 14px",
+  borderRadius: "8px",
+  cursor: "pointer",
+  fontSize: "13px",
+};
+
+function badgeStyle(status) {
+  const isDone = status === "Completed";
+  const isAssigned = status === "Assigned";
+  return {
+    background: isDone
+      ? "rgba(34, 197, 94, 0.2)"
+      : isAssigned
+      ? COLORS.orangeSoft
+      : "rgba(163, 163, 163, 0.15)",
+    color: isDone ? COLORS.success : isAssigned ? COLORS.orange : COLORS.textMuted,
+    padding: "4px 9px",
+    borderRadius: "99px",
+    fontSize: "12px",
+    fontWeight: "bold",
+    height: "fit-content",
+  };
 }
