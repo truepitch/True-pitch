@@ -1013,10 +1013,8 @@ export default function App() {
                   </Box>
                 </Box>
                 <a
-                  href={`${["https://", "https://google.com", "/maps/search/?api=1&query="].join("")}${encodeURIComponent(
-                    selectedJob.address
-                  )}`}
-                  target="_blank"
+                  href={"https://google.com" + encodeURIComponent(selectedJob.address)}
+
                   rel="noreferrer"
                   style={{
                     background: COLORS.orange,
