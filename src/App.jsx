@@ -971,9 +971,8 @@ export default function App() {
                 </Box>
                 <Box style={{ display: "flex", gap: "8px", marginTop: "12px", flexWrap: "wrap" }}>
                   <a
-                    href={`${["https://", "https://google.com"].join("")}${encodeURIComponent(
-                      job.address
-                    )}`}
+                                        href={"https://google.com" + encodeURIComponent(job.address)}
+
                     target="_blank"
                     rel="noreferrer"
                     style={{
