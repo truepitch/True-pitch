@@ -1021,7 +1021,9 @@ export default function App() {
                   <Box style={{ color: COLORS.textMuted, fontSize: "13px" }}>
                     {selectedJob.client_name} • {selectedJob.roof_type}
                   </Box>
-                </Box>
+                </Box> <a
+
+
                 href={"https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(selectedJob.address)}
 
                 
