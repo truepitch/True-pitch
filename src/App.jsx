@@ -313,22 +313,24 @@ export default function App() {
   const [techInputs, setTechInputs] = useState({});
   const [photos, setPhotos] = useState({});
   const [slopeFindings, setSlopeFindings] = useState({});
+    const [hasArrived, setHasArrived] = useState(false);
   const [roofSpecs, setRoofSpecs] = useState({
-    layers: "1 Layer",
-    material: "Architectural Shingle",
-    dripEdge: true,
-    iceWaterShield: true,
+    layers: "",
+    material: "",
+    dripEdge: null,
+    iceWaterShield: null,
   });
   const [aiMeasurements, setAiMeasurements] = useState({
     calibrated: false,
-    pitch: "6/12",
-    estimatedSquares: 28.5,
-    ridgeLengthFt: 54,
-    hipLengthFt: 68,
-    valleyLengthFt: 24,
-    eaveLengthFt: 142,
-    rakeLengthFt: 96,
+    pitch: "",
+    estimatedSquares: "",
+    ridgeLengthFt: "",
+    hipLengthFt: "",
+    valleyLengthFt: "",
+    eaveLengthFt: "",
+    rakeLengthFt: "",
   });
+
 
   const [stormEvents, setStormEvents] = useState([]);
   const [loadingStorms, setLoadingStorms] = useState(false);
@@ -1028,229 +1030,188 @@ export default function App() {
             ))}
           </Box>
         )}
-        {/* ================= ACTIVE TECH INSPECTION ================= */}
-        {role === "tech" && selectedJob && !showReport && (
-          <Box>
-            <button
-              onClick={() => setSelectedJob(null)}
-              style={{ ...secondaryBtnStyle, marginBottom: "12px" }}
-            >
-              ← Back to Job Queue
-            </button>
+              {/* ================= ACTIVE TECH INSPECTION (STRICT 1-STEP WIZARD) ================= */}
+      {role === "tech" && selectedJob && !showReport && (() => {
+        const isFirstStep = activeStepIndex === 0;
+        const isLastStep = activeStepIndex === INSPECTION_STEPS.length - 1;
+        const hasPhoto = Boolean(photos[currentStep.id]);
 
-            <Box style={cardStyle}>
-              <Box style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
-                <Box>
-                  <strong style={{ fontSize: "16px" }}>{selectedJob.address}</strong>
-                  <Box style={{ color: COLORS.textMuted, fontSize: "13px" }}>
-                    {selectedJob.client_name} • {selectedJob.roof_type}
-                  </Box>
-                </Box> <a
+        const goNext = () => {
+          if (activeStepIndex < INSPECTION_STEPS.length - 1) {
+            setActiveStepIndex((i) => i + 1);
+          } else {
+            handleCompleteInspection();
+          }
+        };
 
+        const goPrev = () => {
+          if (activeStepIndex > 0) {
+            setActiveStepIndex((i) => i - 1);
+          } else {
+            setHasArrived(false);
+          }
+        };
 
-                href={"https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(selectedJob.address)}
+        // SCREEN 1: NAVIGATE ONLY (Until tech taps "I Have Arrived")
+        if (!hasArrived) {
+          return (
+            <Box style={{ ...cardStyle, textAlign: "center", padding: "24px 18px" }}>
+              <div style={{ fontSize: "12px", color: COLORS.orange, fontWeight: "bold", letterSpacing: "1px", marginBottom: "8px" }}>
+                STEP 1: TRAVEL TO PROPERTY
+              </div>
+              <h3 style={{ margin: "0 0 6px 0", fontSize: "19px", color: COLORS.text }}>
+                {selectedJob.address}
+              </h3>
+              <p style={{ margin: "0 0 20px 0", fontSize: "13px", color: COLORS.textMuted }}>
+                {selectedJob.client_name} • {selectedJob.roof_type}
+              </p>
 
-                
-
-                  rel="noreferrer"
-                  style={{
-                    background: COLORS.orange,
-                    color: "#121212",
-                    fontWeight: "bold",
-                    padding: "8px 12px",
-                    borderRadius: "8px",
-                    textDecoration: "none",
-                    fontSize: "13px",
-                  }}
-                >
-                  Open GPS Directions
-                </a>
-              </Box>
-            </Box>
-
-            {/* Technician-Only NOAA Storm Tracker */}
-            <Box
-              style={{
-                background: "#1A1612",
-                border: `1px solid ${COLORS.orange}`,
-                borderRadius: "12px",
-                padding: "14px",
-                marginBottom: "16px",
-              }}
-            >
-              <Box style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <strong style={{ color: COLORS.orange, fontSize: "14px" }}>
-                  NOAA / NWS Storm Tracker (Technician Intel)
-                </strong>
-                <button
-                  onClick={() => fetchNoaaStorms(selectedJob.address)}
-                  style={{
-                    background: "transparent",
-                    border: `1px solid ${COLORS.orange}`,
-                    color: COLORS.orange,
-                    borderRadius: "6px",
-                    padding: "3px 8px",
-                    fontSize: "11px",
-                    cursor: "pointer",
-                  }}
-                >
-                  Refresh
-                </button>
-              </Box>
-              {loadingStorms && (
-                <p style={{ color: COLORS.textMuted, fontSize: "13px", margin: "8px 0 0" }}>
-                  Checking NOAA / NWS storm records for this address...
-                </p>
-              )}
-              {stormError && (
-                <p style={{ color: COLORS.danger, fontSize: "13px", margin: "8px 0 0" }}>
-                  {stormError}
-                </p>
-              )}
-              {!loadingStorms && !stormError && stormEvents.length === 0 && (
-                <p style={{ color: COLORS.textMuted, fontSize: "13px", margin: "8px 0 0" }}>
-                  No major NWS hail/wind reports logged within 15 miles in the last 24 months.
-                </p>
-              )}
-              {stormEvents.length > 0 && (
-                <Box style={{ marginTop: "8px", display: "grid", gap: "6px" }}>
-                  {stormEvents.map((ev, i) => (
-                    <Box
-                      key={i}
-                      style={{
-                        background: COLORS.card,
-                        padding: "8px 10px",
-                        borderRadius: "6px",
-                        fontSize: "12px",
-                      }}
-                    >
-                      <strong style={{ color: COLORS.orange }}>
-                        {ev.type} ({ev.magnitude})
-                      </strong>{" "}
-                      — {ev.date} {ev.city ? `• ${ev.city}` : ""}
-                    </Box>
-                  ))}
-                </Box>
-              )}
-            </Box>
-
-            {/* Step Progress & Quick Jump */}
-            <Box style={{ marginBottom: "12px" }}>
-              <Box style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", color: COLORS.textMuted, marginBottom: "4px" }}>
-                <span>
-                  Step {activeStepIndex + 1} of {INSPECTION_STEPS.length} ({currentStep.category})
-                </span>
-                <span>
-                  {Object.keys(photos).length} / {INSPECTION_STEPS.length} Photos
-                </span>
-              </Box>
-              <Box style={{ height: "8px", background: COLORS.cardAlt, borderRadius: "99px", overflow: "hidden" }}>
-                <Box
-                  style={{
-                    width: `${((activeStepIndex + 1) / INSPECTION_STEPS.length) * 100}%`,
-                    height: "100%",
-                    background: COLORS.orange,
-                  }}
-                />
-              </Box>
-            </Box>
-
-            {/* Current Step Card */}
-            <Box style={cardStyle}>
-              <h3 style={{ color: COLORS.orange, marginTop: 0 }}>{currentStep.title}</h3>
-              <p style={{ fontSize: "14px", color: COLORS.text }}>{currentStep.instruction}</p>
-
-              {/* Real Field Reference Photo */}
-              <Box
+              <a
+                href={"https://" + "www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(selectedJob.address)}
+                rel="noreferrer"
                 style={{
-                  background: "#141414",
-                  border: `1px solid ${COLORS.border}`,
-                  borderRadius: "10px",
-                  overflow: "hidden",
+                  ...primaryBtnStyle,
+                  display: "block",
+                  textDecoration: "none",
+                  textAlign: "center",
+                  padding: "14px",
+                  fontSize: "16px",
                   marginBottom: "12px",
                 }}
               >
+                Open GPS Directions
+              </a>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setHasArrived(true);
+                  setActiveStepIndex(0);
+                }}
+                style={{
+                  ...primaryBtnStyle,
+                  width: "100%",
+                  background: COLORS.success,
+                  color: "#0B0B0B",
+                  padding: "14px",
+                  fontSize: "16px",
+                  marginBottom: "12px",
+                }}
+              >
+                I Have Arrived — Start Inspection
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSelectedJob(null)}
+                style={{ ...secondaryBtnStyle, width: "100%" }}
+              >
+                ← Back to Job Queue
+              </button>
+            </Box>
+          );
+        }
+
+        // SCREENS 2+: ONE AREA AT A TIME -> PHOTO FIRST -> QUICK-TAP POPUPS -> AUTO-ADVANCE
+        return (
+          <Box>
+            {/* Top Go Back Button & Progress */}
+            <Box style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px", gap: "8px" }}>
+              <button
+                type="button"
+                onClick={goPrev}
+                style={{ ...secondaryBtnStyle, padding: "8px 12px", fontSize: "13px" }}
+              >
+                ← Go Back to Previous
+              </button>
+              <span style={{ fontSize: "12px", color: COLORS.textMuted, fontWeight: "bold" }}>
+                Area {activeStepIndex + 1} of {INSPECTION_STEPS.length}
+              </span>
+            </Box>
+
+            <Box style={cardStyle}>
+              <h3 style={{ color: COLORS.orange, marginTop: 0, marginBottom: "6px" }}>{currentStep.title}</h3>
+              <p style={{ fontSize: "14px", color: COLORS.text, marginTop: 0, marginBottom: "12px" }}>{currentStep.instruction}</p>
+
+              {/* Visual Reference Diagram / Photo */}
+              <Box style={{ background: "#141414", border: `1px solid ${COLORS.border}`, borderRadius: "10px", overflow: "hidden", marginBottom: "12px" }}>
                 <img
                   src={currentStep.guidePhoto}
                   alt={currentStep.title}
-                  style={{ width: "100%", maxHeight: "180px", objectFit: "cover", display: "block" }}
+                  style={{ width: "100%", maxHeight: "170px", objectFit: "cover", display: "block" }}
                 />
                 <Box style={{ padding: "8px 10px", fontSize: "12px", color: COLORS.textMuted }}>
                   {currentStep.guideCaption}
                 </Box>
               </Box>
 
-              <Box
+              {/* STEP A: CAMERA FIRST */}
+              <label
                 style={{
-                  background: COLORS.orangeSoft,
-                  borderLeft: `3px solid ${COLORS.orange}`,
-                  padding: "10px 12px",
-                  borderRadius: "6px",
-                  marginBottom: "14px",
+                  display: "block",
+                  textAlign: "center",
+                  background: hasPhoto ? COLORS.cardAlt : COLORS.orange,
+                  color: hasPhoto ? COLORS.text : "#121212",
+                  border: hasPhoto ? `1px solid ${COLORS.orange}` : "none",
+                  fontWeight: "bold",
+                  padding: "14px",
+                  borderRadius: "8px",
+                  cursor: "pointer",
+                  fontSize: "16px",
                 }}
               >
-                <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "12px", color: COLORS.text }}>
-                  {currentStep.guideItems.map((item, idx) => (
-                    <li key={idx} style={{ marginBottom: "3px" }}>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </Box>
-
-              {/* Step 6: Ladder Eave Layer Count & Material Selectors */}
-              {currentStep.id === "ladder_eave" && (
-                <Box
-                  style={{
-                    background: "#181818",
-                    border: `1px solid ${COLORS.border}`,
-                    borderRadius: "10px",
-                    padding: "12px",
-                    marginBottom: "14px",
+                {hasPhoto ? "Retake Photo" : `Take Photo: ${currentStep.title.replace(/^\d+\.\s*/, "")}`}
+                <input
+                  key={currentStep.id}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={(e) => {
+                    const picked = e.target.files?.[0];
+                    if (picked) {
+                      compressAndSavePhoto(currentStep, picked);
+                      // Standard elevation/mailbox/gutter/penetration steps auto-advance after photo
+                      if (currentStep.id !== "ladder_eave" && currentStep.id !== "measuring_bar" && !currentStep.isSlope) {
+                        setTimeout(() => goNext(), 450);
+                      }
+                    }
+                    e.target.value = "";
                   }}
-                >
-                  <strong style={{ color: COLORS.orange, fontSize: "13px" }}>
-                    Shingle Layers &amp; Roof Material
+                  style={{ display: "none" }}
+                />
+              </label>
+          
+
+              {/* Captured Photo Preview */}
+              {hasPhoto && (
+                <Box style={{ marginTop: "12px" }}>
+                  <img
+                    src={photos[currentStep.id]}
+                    alt={currentStep.title}
+                    style={{ width: "100%", maxHeight: "220px", objectFit: "cover", borderRadius: "8px", border: `1px solid ${COLORS.border}` }}
+                  />
+                </Box>
+              )}
+
+              {/* STEP B: POP-UP QUICK QUESTIONS AFTER PHOTO */}
+              {hasPhoto && currentStep.id === "ladder_eave" && (
+                <Box style={{ marginTop: "14px", background: "#181818", border: `1px solid ${COLORS.orange}`, borderRadius: "10px", padding: "12px" }}>
+                  <strong style={{ color: COLORS.orange, fontSize: "14px", display: "block", marginBottom: "8px" }}>
+                    1. What shingle material is on the roof?
                   </strong>
-                  <Box style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "8px" }}>
-                    {["1 Layer", "2 Layers", "3+ Layers"].map((lyr) => (
-                      <button
-                        key={lyr}
-                        type="button"
-                        onClick={() => setRoofSpecs({ ...roofSpecs, layers: lyr })}
-                        style={{
-                          padding: "8px 12px",
-                          borderRadius: "8px",
-                          border: `1px solid ${roofSpecs.layers === lyr ? COLORS.orange : COLORS.border}`,
-                          background: roofSpecs.layers === lyr ? COLORS.orange : COLORS.card,
-                          color: roofSpecs.layers === lyr ? "#121212" : COLORS.text,
-                          fontWeight: "bold",
-                          fontSize: "12px",
-                          cursor: "pointer",
-                        }}
-                      >
-                        {lyr}
-                      </button>
-                    ))}
-                  </Box>
-                  <Box style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "10px" }}>
-                    {[
-                      "3-Tab Composition",
-                      "Architectural Shingle",
-                      "Metal",
-                      "Tile",
-                      "Flat / TPO",
-                    ].map((mat) => (
+                  <Box style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "12px" }}>
+                    {["3-Tab Composition", "Architectural Shingle", "Metal", "Tile", "Flat / TPO"].map((mat) => (
                       <button
                         key={mat}
                         type="button"
-                        onClick={() => setRoofSpecs({ ...roofSpecs, material: mat })}
+                        onClick={() => setRoofSpecs((prev) => ({ ...prev, material: mat }))}
                         style={{
                           padding: "8px 10px",
                           borderRadius: "8px",
                           border: `1px solid ${roofSpecs.material === mat ? COLORS.orange : COLORS.border}`,
-                          background: roofSpecs.material === mat ? COLORS.orangeSoft : COLORS.card,
-                          color: COLORS.text,
+                          background: roofSpecs.material === mat ? COLORS.orange : COLORS.card,
+                          color: roofSpecs.material === mat ? "#121212" : COLORS.text,
+                          fontWeight: "bold",
                           fontSize: "12px",
                           cursor: "pointer",
                         }}
@@ -1259,269 +1220,178 @@ export default function App() {
                       </button>
                     ))}
                   </Box>
-                  <Box style={{ display: "flex", gap: "14px", marginTop: "10px", fontSize: "12px" }}>
-                    <label style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                      <input
-                        type="checkbox"
-                        checked={roofSpecs.dripEdge}
-                        onChange={(e) => setRoofSpecs({ ...roofSpecs, dripEdge: e.target.checked })}
-                      />
-                      Drip Edge Present
-                    </label>
-                    <label style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                      <input
-                        type="checkbox"
-                        checked={roofSpecs.iceWaterShield}
-                        onChange={(e) => setRoofSpecs({ ...roofSpecs, iceWaterShield: e.target.checked })}
-                      />
-                      Ice &amp; Water Shield
-                    </label>
+
+                  <strong style={{ color: COLORS.orange, fontSize: "14px", display: "block", marginBottom: "8px" }}>
+                    2. How many shingle layers?
+                  </strong>
+                  <Box style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
+                    {["1 Layer", "2 Layers", "3+ Layers"].map((lyr) => (
+                      <button
+                        key={lyr}
+                        type="button"
+                        onClick={() => setRoofSpecs((prev) => ({ ...prev, layers: lyr }))}
+                        style={{
+                          flex: 1,
+                          padding: "10px",
+                          borderRadius: "8px",
+                          border: `1px solid ${roofSpecs.layers === lyr ? COLORS.orange : COLORS.border}`,
+                          background: roofSpecs.layers === lyr ? COLORS.orange : COLORS.card,
+                          color: roofSpecs.layers === lyr ? "#121212" : COLORS.text,
+                          fontWeight: "bold",
+                          fontSize: "13px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {lyr}
+                      </button>
+                    ))}
+                  </Box>
+
+                  <strong style={{ color: COLORS.orange, fontSize: "14px", display: "block", marginBottom: "8px" }}>
+                    3. Drip Edge installed?
+                  </strong>
+                  <Box style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
+                    {[true, false].map((val) => (
+                      <button
+                        key={String(val)}
+                        type="button"
+                                 onClick={() => setRoofSpecs((prev) => ({ ...prev, dripEdge: val }))}
+                        style={{
+                          flex: 1,
+                          padding: "10px",
+                          borderRadius: "8px",
+                          border: `1px solid ${roofSpecs.dripEdge === val ? COLORS.orange : COLORS.border}`,
+                          background: roofSpecs.dripEdge === val ? COLORS.orange : COLORS.card,
+                          color: roofSpecs.dripEdge === val ? "#121212" : COLORS.text,
+                          fontWeight: "bold",
+                          fontSize: "13px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {val ? "Yes" : "No"}
+                      </button>
+                    ))}
+                  </Box>
+
+                  <strong style={{ color: COLORS.orange, fontSize: "14px", display: "block", marginBottom: "8px" }}>
+                    4. Ice &amp; Water Shield present? (Auto-advances)
+                  </strong>
+                  <Box style={{ display: "flex", gap: "8px" }}>
+                    {[true, false].map((val) => (
+                      <button
+                        key={String(val)}
+                        type="button"
+                        onClick={() => {
+                          setRoofSpecs((prev) => ({ ...prev, iceWaterShield: val }));
+                          setTimeout(() => goNext(), 350);
+                        }}
+                        style={{
+                          flex: 1,
+                          padding: "10px",
+                          borderRadius: "8px",
+                          border: `1px solid ${roofSpecs.iceWaterShield === val ? COLORS.orange : COLORS.border}`,
+                          background: roofSpecs.iceWaterShield === val ? COLORS.orange : COLORS.card,
+                          color: roofSpecs.iceWaterShield === val ? "#121212" : COLORS.text,
+                          fontWeight: "bold",
+                          fontSize: "13px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {val ? "Yes" : "No"}
+                      </button>
+                    ))}
                   </Box>
                 </Box>
               )}
 
-              {/* Step 7: 24-Inch Measuring Bar & AI Roof Geometry */}
-              {currentStep.id === "measuring_bar" && (
-                <Box
-                  style={{
-                    background: "#181818",
-                    border: `1px solid ${COLORS.orange}`,
-                    borderRadius: "10px",
-                    padding: "12px",
-                    marginBottom: "14px",
-                  }}
-                >
-                  <Box style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <strong style={{ color: COLORS.orange, fontSize: "13px" }}>
-                      AI Roof Geometry &amp; Measurements
-                    </strong>
-                    <span style={{ fontSize: "11px", color: aiMeasurements.calibrated ? COLORS.success : COLORS.textMuted }}>
-                      {aiMeasurements.calibrated ? "24-In Bar Calibrated" : "Take Bar Photo to Auto-Calibrate"}
-                    </span>
-                  </Box>
-
-                  <Box style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginTop: "10px" }}>
+              {hasPhoto && currentStep.id === "measuring_bar" && (
+                <Box style={{ marginTop: "14px", background: "#181818", border: `1px solid ${COLORS.orange}`, borderRadius: "10px", padding: "12px" }}>
+                  <strong style={{ color: COLORS.orange, fontSize: "14px", display: "block", marginBottom: "8px" }}>
+                    Roof Measurements (Optional / Enter Known Values)
+                  </strong>
+                  <Box style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
                     <Box>
-                      <span style={{ fontSize: "11px", color: COLORS.textMuted }}>Total Roof Squares</span>
-                      <input
-                        type="number"
-                        step="0.1"
-                        value={aiMeasurements.estimatedSquares}
-                        onChange={(e) => setAiMeasurements({ ...aiMeasurements, estimatedSquares: parseFloat(e.target.value) || 0 })}
-                        style={inputStyle}
-                      />
+                      <span style={{ fontSize: "11px", color: COLORS.textMuted }}>Total Squares</span>
+                      <input type="number" step="0.1" value={aiMeasurements.estimatedSquares} onChange={(e) => setAiMeasurements({ ...aiMeasurements, estimatedSquares: e.target.value })} style={inputStyle} />
                     </Box>
                     <Box>
                       <span style={{ fontSize: "11px", color: COLORS.textMuted }}>Roof Pitch</span>
-                      <input
-                        type="text"
-                        value={aiMeasurements.pitch}
-                        onChange={(e) => setAiMeasurements({ ...aiMeasurements, pitch: e.target.value })}
-                        style={inputStyle}
-                      />
+                      <input type="text" placeholder="e.g. 6/12" value={aiMeasurements.pitch} onChange={(e) => setAiMeasurements({ ...aiMeasurements, pitch: e.target.value })} style={inputStyle} />
                     </Box>
                     <Box>
                       <span style={{ fontSize: "11px", color: COLORS.textMuted }}>Ridges (ft)</span>
-                      <input
-                        type="number"
-                        value={aiMeasurements.ridgeLengthFt}
-                        onChange={(e) => setAiMeasurements({ ...aiMeasurements, ridgeLengthFt: parseFloat(e.target.value) || 0 })}
-                        style={inputStyle}
-                      />
+                      <input type="number" value={aiMeasurements.ridgeLengthFt} onChange={(e) => setAiMeasurements({ ...aiMeasurements, ridgeLengthFt: e.target.value })} style={inputStyle} />
                     </Box>
                     <Box>
                       <span style={{ fontSize: "11px", color: COLORS.textMuted }}>Hips (ft)</span>
-                      <input
-                        type="number"
-                        value={aiMeasurements.hipLengthFt}
-                        onChange={(e) => setAiMeasurements({ ...aiMeasurements, hipLengthFt: parseFloat(e.target.value) || 0 })}
-                        style={inputStyle}
-                      />
+                      <input type="number" value={aiMeasurements.hipLengthFt} onChange={(e) => setAiMeasurements({ ...aiMeasurements, hipLengthFt: e.target.value })} style={inputStyle} />
                     </Box>
                     <Box>
                       <span style={{ fontSize: "11px", color: COLORS.textMuted }}>Valleys (ft)</span>
-                      <input
-                        type="number"
-                        value={aiMeasurements.valleyLengthFt}
-                        onChange={(e) => setAiMeasurements({ ...aiMeasurements, valleyLengthFt: parseFloat(e.target.value) || 0 })}
-                        style={inputStyle}
-                      />
+                      <input type="number" value={aiMeasurements.valleyLengthFt} onChange={(e) => setAiMeasurements({ ...aiMeasurements, valleyLengthFt: e.target.value })} style={inputStyle} />
                     </Box>
                     <Box>
                       <span style={{ fontSize: "11px", color: COLORS.textMuted }}>Eaves / Rakes (ft)</span>
-                      <input
-                        type="text"
-                        value={`${aiMeasurements.eaveLengthFt} / ${aiMeasurements.rakeLengthFt}`}
-                        onChange={(e) => {
-                          const [ev, rk] = e.target.value.split("/");
-                          setAiMeasurements({
-                            ...aiMeasurements,
-                            eaveLengthFt: parseFloat(ev) || 0,
-                            rakeLengthFt: parseFloat(rk) || 0,
-                          });
-                        }}
-                        style={inputStyle}
-                      />
+                      <input type="text" placeholder="e.g. 140 / 90" value={`${aiMeasurements.eaveLengthFt}${aiMeasurements.rakeLengthFt ? " / " + aiMeasurements.rakeLengthFt : ""}`} onChange={(e) => { const [ev, rk] = e.target.value.split("/"); setAiMeasurements({ ...aiMeasurements, eaveLengthFt: ev ? ev.trim() : "", rakeLengthFt: rk ? rk.trim() : "" }); }} style={inputStyle} />
                     </Box>
                   </Box>
                 </Box>
               )}
 
-              {/* Mobile Camera Capture Button */}
-              <label
-                style={{
-                  display: "block",
-                  textAlign: "center",
-                  background: COLORS.orange,
-                  color: "#121212",
-                  fontWeight: "bold",
-                  padding: "12px",
-                  borderRadius: "8px",
-                  cursor: "pointer",
-                  fontSize: "15px",
-                }}
-              >
-                {photos[currentStep.id] ? "Retake Photo" : "Take / Upload Photo"}
-                <input
-                  key={currentStep.id}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={(e) => {
-                    const picked = e.target.files?.[0];
-                    if (picked) compressAndSavePhoto(currentStep, picked);
-                    e.target.value = "";
-                  }}
-                  style={{ display: "none" }}
-                />
-              </label>
-
-              {photos[currentStep.id] && (
-                <Box style={{ marginTop: "12px" }}>
-                  <img
-                    src={photos[currentStep.id]}
-                    alt={currentStep.title}
-                    style={{ width: "100%", maxHeight: "260px", objectFit: "cover", borderRadius: "8px" }}
-                  />
-                </Box>
-              )}
-
-              {/* Slope 10x10 Test Square Damage Logger */}
-              {currentStep.isSlope && (
-                <Box
-                  style={{
-                    marginTop: "12px",
-                    background: "#181818",
-                    border: `1px solid ${COLORS.orange}`,
-                    borderRadius: "10px",
-                    padding: "12px",
-                  }}
-                >
-                  <strong style={{ color: COLORS.orange, fontSize: "14px" }}>
-                    {currentStep.slopeLabel} Condition &amp; Storm Damage
+              {hasPhoto && currentStep.isSlope && (
+                <Box style={{ marginTop: "14px", background: "#181818", border: `1px solid ${COLORS.orange}`, borderRadius: "10px", padding: "12px" }}>
+                  <strong style={{ color: COLORS.orange, fontSize: "14px", display: "block", marginBottom: "8px" }}>
+                    {currentStep.slopeLabel}: Storm Damage Found? (Auto-advances)
                   </strong>
-                  <Box style={{ display: "grid", gap: "8px", marginTop: "8px" }}>
-                    {[
-                      "Storm Damage Present (Log Hits Below)",
-                      "Normal Wear & Tear / Age-Related Granule Loss",
-                      "No Storm Damage / Good Condition",
-                    ].map((cond) => {
-                      const currentCond =
-                        slopeFindings[currentStep.slopeKey]?.condition ||
-                        "Normal Wear & Tear / Age-Related Granule Loss";
-                      return (
-                        <button
-                          key={cond}
-                          type="button"
-                          onClick={() => updateSlope(currentStep.slopeKey, { condition: cond })}
-                          style={{
-                            textAlign: "left",
-                            padding: "9px 12px",
-                            borderRadius: "8px",
-                            border: `1px solid ${currentCond === cond ? COLORS.orange : COLORS.border}`,
-                            background: currentCond === cond ? COLORS.orangeSoft : COLORS.card,
-                            color: COLORS.text,
-                            fontSize: "12px",
-                            cursor: "pointer",
-                          }}
-                        >
-                          {cond}
-                        </button>
-                      );
-                    })}
-                  </Box>
-
-                  <Box style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginTop: "10px" }}>
-                    <Box>
-                      <span style={{ fontSize: "11px", color: COLORS.textMuted }}>Hail Hits (10x10 Sq)</span>
-                      <input
-                        type="number"
-                        value={slopeFindings[currentStep.slopeKey]?.hailHits ?? 0}
-                        onChange={(e) =>
-                          updateSlope(currentStep.slopeKey, {
-                            hailHits: parseInt(e.target.value, 10) || 0,
-                          })
-                        }
-                        style={inputStyle}
-                      />
-                    </Box>
-                    <Box>
-                      <span style={{ fontSize: "11px", color: COLORS.textMuted }}>Wind Creased Tabs</span>
-                      <input
-                        type="number"
-                        value={slopeFindings[currentStep.slopeKey]?.windCount ?? 0}
-                        onChange={(e) =>
-                          updateSlope(currentStep.slopeKey, {
-                            windCount: parseInt(e.target.value, 10) || 0,
-                          })
-                        }
-                        style={inputStyle}
-                      />
-                    </Box>
+                  <Box style={{ display: "flex", gap: "8px" }}>
+                    {["Hail Damage Present", "Wind Damage Present", "No Storm Damage"].map((cond) => (
+                      <button
+                        key={cond}
+                        type="button"
+                        onClick={() => {
+                          updateSlope(currentStep.slopeKey, { condition: cond });
+                          setTimeout(() => goNext(), 350);
+                        }}
+                        style={{
+                          flex: 1,
+                          padding: "10px 8px",
+                          borderRadius: "8px",
+                          border: `1px solid ${slopeFindings[currentStep.slopeKey]?.condition === cond ? COLORS.orange : COLORS.border}`,
+                          background: slopeFindings[currentStep.slopeKey]?.condition === cond ? COLORS.orange : COLORS.card,
+                          color: slopeFindings[currentStep.slopeKey]?.condition === cond ? "#121212" : COLORS.text,
+                          fontWeight: "bold",
+                          fontSize: "12px",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {cond}
+                      </button>
+                    ))}
                   </Box>
                 </Box>
               )}
 
-              {/* Step Navigation Buttons */}
-              <Box style={{ display: "flex", gap: "8px", marginTop: "16px" }}>
+              {hasPhoto && (
                 <button
                   type="button"
-                  disabled={activeStepIndex === 0}
-                  onClick={() => setActiveStepIndex((i) => Math.max(0, i - 1))}
+                  onClick={goNext}
                   style={{
-                    ...secondaryBtnStyle,
-                    flex: 1,
-                    opacity: activeStepIndex === 0 ? 0.5 : 1,
+                    ...primaryBtnStyle,
+                    width: "100%",
+                    marginTop: "14px",
+                    background: isLastStep ? COLORS.success : COLORS.cardAlt,
+                    color: isLastStep ? "#0B0B0B" : COLORS.text,
+                    border: `1px solid ${COLORS.border}`,
                   }}
                 >
-                  Previous Step
+                  {isLastStep ? "Complete Inspection & View Report" : "Next Area →"}
                 </button>
-                {activeStepIndex < INSPECTION_STEPS.length - 1 ? (
-                  <button
-                    type="button"
-                    onClick={() => setActiveStepIndex((i) => i + 1)}
-                    style={{ ...primaryBtnStyle, flex: 1 }}
-                  >
-                    Next Step →
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={completeInspection}
-                    style={{
-                      ...primaryBtnStyle,
-                      flex: 1,
-                      background: COLORS.success,
-                      color: "#0B0B0B",
-                    }}
-                  >
-                    Complete &amp; Generate PDF Report
-                  </button>
-                )}
-              </Box>
+              )}
             </Box>
           </Box>
-        )}
+        );
+      })()}
+
 
         {/* ================= OFFICIAL PDF REPORT VIEW ================= */}
         {showReport && selectedJob && (
@@ -1543,7 +1413,9 @@ export default function App() {
                 ← Back
               </button>
               <button
-                onClick={() => window.print()}
+              onClick={async () => { const { jsPDF } = await import("https://" + "cdn.jsdelivr.net/npm/jspdf@2.5.1/+esm"); const doc = new jsPDF(); doc.setFontSize(18); doc.text("TRUE PITCH - OFFICIAL INSPECTION REPORT", 14, 20); doc.setFontSize(11); doc.text(`Property: ${selectedJob.address || ""}`, 14, 32); doc.text(`Client: ${selectedJob.client_name || ""} ${selectedJob.client_phone || ""}`, 14, 40); doc.text(`Inspector: ${selectedJob.assigned_tech || "Field Tech"}`, 14, 48); doc.text(`Material: ${roofSpecs.material || "N/A"} | Layers: ${roofSpecs.layers || "N/A"}`, 14, 58); doc.text(`Drip Edge: ${roofSpecs.dripEdge ? "Yes" : "No"} | Ice & Water Shield: ${roofSpecs.iceWaterShield ? "Yes" : "No"}`, 14, 66); doc.text(`Squares: ${aiMeasurements.estimatedSquares || "N/A"} | Pitch: ${aiMeasurements.pitch || "N/A"}`, 14, 74); doc.text(`Ridges: ${aiMeasurements.ridgeLengthFt || "N/A"} ft | Hips: ${aiMeasurements.hipLengthFt || "N/A"} ft | Valleys: ${aiMeasurements.valleyLengthFt || "N/A"} ft`, 14, 82); doc.save(`TruePitch-${(selectedJob.address || "Report").replace(/[^a-zA-Z0-9]/g, "_")}.pdf`); }}
+
+
                 style={primaryBtnStyle}
               >
                 Download / Print PDF Report
