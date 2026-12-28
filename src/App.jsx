@@ -977,9 +977,13 @@ export default function App() {
                 </Box>
                 <Box style={{ display: "flex", gap: "8px", marginTop: "12px", flexWrap: "wrap" }}>
                   <a
-                                        href={"https://google.com" + encodeURIComponent(job.address)}
+                  href={"https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(job.address)}
+                
 
-                    target="_blank"
+
+
+
+                    
                     rel="noreferrer"
                     style={{
                       ...secondaryBtnStyle,
@@ -1018,8 +1022,9 @@ export default function App() {
                     {selectedJob.client_name} • {selectedJob.roof_type}
                   </Box>
                 </Box>
-                <a
-                  href={"https://google.com" + encodeURIComponent(selectedJob.address)}
+                href={"https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(selectedJob.address)}
+
+                
 
                   rel="noreferrer"
                   style={{
