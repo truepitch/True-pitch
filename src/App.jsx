@@ -1040,7 +1040,8 @@ export default function App() {
           if (activeStepIndex < INSPECTION_STEPS.length - 1) {
             setActiveStepIndex((i) => i + 1);
           } else {
-            handleCompleteInspection();
+          setShowReport(true);
+
           }
         };
 
