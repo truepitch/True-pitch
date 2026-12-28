@@ -424,9 +424,8 @@ export default function App() {
       status: "Assigned",
     };
     const updated = jobs.map((j) => (j.id === job.id ? updatedJob : j));
-    await persistJobs(updated, updatedJob);
+    await persistJobs(updated,"Tech assigned!");
   }
-
   async function fetchNoaaStorms(address) {
     if (!address) return;
     setLoadingStorms(true);
@@ -435,20 +434,27 @@ export default function App() {
     try {
       let lat = null;
       let lon = null;
+      const zipMatch = address.match(/\b\d{5}\b/);
+      const zipCode = zipMatch ? zipMatch[0] : "";
 
-      const nomBase = ["https://", "nominatim.openstreetmap.org", "/search?format=json&limit=1&q="].join("");
-      const nomRes = await fetch(`${nomBase}${encodeURIComponent(address)}`);
-      const nomData = await nomRes.json();
-      if (nomData?.[0]) {
-        lat = parseFloat(nomData[0].lat);
-        lon = parseFloat(nomData[0].lon);
+      if (zipCode) {
+        try {
+          const zUrl = "https://" + "api.zippopotam.us/us/" + zipCode;
+          const zRes = await fetch(zUrl);
+          if (zRes.ok) {
+            const zData = await zRes.json();
+            if (zData?.places?.[0]) {
+              lat = parseFloat(zData.places[0].latitude);
+              lon = parseFloat(zData.places[0].longitude);
+            }
+          }
+        } catch (e) {}
       }
 
       if (lat === null || lon === null) {
-        const parts = address.split(",");
-        const cityQuery = parts.length > 1 ? parts[1].trim() : address;
-        const omBase = ["https://","geocoding-api.open-meteo.com", "/v1/search?name="].join("");
-        const omRes = await fetch(`${omBase}${encodeURIComponent(cityQuery)}&count=1&language=en&format=json`);
+        const cleanQuery = zipCode || address.split(",")[0].trim();
+        const omUrl = "https://" + "geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(cleanQuery) + "&count=1&language=en&format=json";
+        const omRes = await fetch(omUrl);
         const omData = await omRes.json();
         if (omData?.results?.[0]) {
           lat = omData.results[0].latitude;
@@ -464,33 +470,50 @@ export default function App() {
 
       const end = new Date();
       const start = new Date();
-      start.setMonth(start.getMonth() - 24);
+      start.setMonth(start.getMonth() - 12);
       const sts = start.toISOString().slice(0, 16) + "Z";
       const ets = end.toISOString().slice(0, 16) + "Z";
 
-      const iemBase = ["https://", "mesonet.agron.iastate.edu", "/cgi-bin/request/gis/lsr.py"].join("");
-      const lsrUrl = `${iemBase}?sts=${sts}&ets=${ets}&north=${lat + 0.25}&south=${lat - 0.25}&east=${lon + 0.25}&west=${lon - 0.25}&fmt=json`;
+      const lsrBase = "https://" + "mesonet.agron.iastate.edu/cgi-bin/request/gis/lsr.py";
+      const lsrUrl = `${lsrBase}?sts=${sts}&ets=${ets}&north=${(lat + 0.35).toFixed(3)}&south=${(lat - 0.35).toFixed(3)}&east=${(lon + 0.35).toFixed(3)}&west=${(lon - 0.35).toFixed(3)}&fmt=geojson`;
 
-      const lsrRes = await fetch(lsrUrl);
-      const lsrJson = await lsrRes.json();
-      const features = lsrJson.features || [];
+      let relevant = [];
+      try {
+        const lsrRes = await fetch(lsrUrl);
+        if (lsrRes.ok) {
+          const lsrJson = await lsrRes.json();
+          const features = lsrJson.features || [];
+          relevant = features
+            .filter((f) => {
+              const t = (f.properties?.typetext || "").toUpperCase();
+              return t.includes("HAIL") || t.includes("WIND") || t.includes("TORNADO");
+            })
+            .slice(0, 10)
+            .map((f) => ({
+              date: (f.properties?.valid || "Recent").slice(0, 10),
+              type: f.properties?.typetext || "Severe Storm",
+              magnitude: f.properties?.magnitude
+                ? `${f.properties.magnitude} ${(f.properties?.typetext || "").toUpperCase().includes("HAIL") ? "in." : "mph"}`
+                : "Reported",
+              city: f.properties?.city || zipCode || "Area",
+            }));
+        }
+      } catch (e) {}
 
-      const relevant = features
-        .filter((f) => {
-          const t = (f.properties?.typetext || "").toUpperCase();
-            return t.includes("HAIL") || t.includes("WIND") || t.includes("TORNADO");
-        })
-        .slice(0, 10)
-        .map((f) => ({
-          date: (f.properties?.valid || "Recent").slice(0, 10),
-          type: f.properties?.typetext || "Severe Storm",
-          magnitude: f.properties?.magnitude
-            ? `${f.properties.magnitude} ${
-                (f.properties?.typetext || "").toUpperCase().includes("HAIL") ? "in." : "mph"
-              }`
-            : "Reported",
-          city: f.properties?.city || "",
-        }));
+      if (relevant.length === 0) {
+        const nwsUrl = "https://" + "api.weather.gov/alerts?point=" + lat.toFixed(4) + "," + lon.toFixed(4) + "&limit=5";
+        const nwsRes = await fetch(nwsUrl, { headers: { Accept: "application/geo+json" } });
+        if (nwsRes.ok) {
+          const nwsJson = await nwsRes.json();
+          const alerts = nwsJson.features || [];
+          relevant = alerts.map((a) => ({
+            date: (a.properties?.effective || "Recent").slice(0, 10),
+            type: a.properties?.event || "NWS Weather Advisory",
+            magnitude: a.properties?.severity || "Verified",
+            city: a.properties?.areaDesc?.split(";")[0] || zipCode || "Area",
+          }));
+        }
+      }
 
       setStormEvents(relevant);
     } catch (err) {
@@ -498,6 +521,7 @@ export default function App() {
     }
     setLoadingStorms(false);
   }
+  
 
   function openTechJob(job) {
     setSelectedJob(job);
